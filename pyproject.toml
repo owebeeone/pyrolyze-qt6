@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "pyrolyze_build_backend"
 backend-path = ["."]
 
@@ -8,6 +8,8 @@ name = "pyrolyze-qt6"
 version = "0.0.0+backends.split"
 description = "Pyrolyze qt6 backend"
 readme = "README.md"
+license = "LGPL-2.1-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["pyrolyze==0.0.0+backends.split", "PySide6>=6.7,<7"]
 
