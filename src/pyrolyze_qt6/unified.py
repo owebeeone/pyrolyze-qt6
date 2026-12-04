@@ -107,11 +107,13 @@ class QtUnifiedNativeLibrary(UnifiedNativeLibrary, metaclass=_QtStructuralMeta):
         max_value: int = 100,
         **props: Any,
     ) -> UIElement:
+        from PySide6.QtCore import Qt
+
         merged: dict[str, Any] = {
             "minimum": min_value,
             "maximum": max_value,
             "value": value,
-            "orientation": "Horizontal",
+            "orientation": Qt.Orientation.Horizontal,
             **props,
         }
         return UIElement(kind="QSlider", props=merged)
@@ -140,12 +142,15 @@ class QtUnifiedNativeLibrary(UnifiedNativeLibrary, metaclass=_QtStructuralMeta):
         return UIElement(kind="QMenuBar", props=dict(props))
 
     def tool_bar(self, *, title: str = "", **props: Any) -> UIElement:
-        merged = {"title": title, **props}
+        # QToolBar(title) sets the windowTitle property; ``title`` is not a Qt property.
+        merged = {"windowTitle": title, **props}
         return UIElement(kind="QToolBar", props=merged)
 
     def separator(self, *, horizontal: bool = True, **props: Any) -> UIElement:
-        shape = "HLine" if horizontal else "VLine"
-        merged: dict[str, Any] = {"frameShape": shape, "frameShadow": "Sunken", **props}
+        from PySide6.QtWidgets import QFrame
+
+        shape = QFrame.Shape.HLine if horizontal else QFrame.Shape.VLine
+        merged: dict[str, Any] = {"frameShape": shape, "frameShadow": QFrame.Shadow.Sunken, **props}
         return UIElement(kind="QFrame", props=merged)
 
     def scroll_panel(self, **props: Any) -> UIElement:
