@@ -6,12 +6,36 @@ backend-path = ["."]
 [project]
 name = "pyrolyze-qt6"
 version = "0.1.0rc1"
-description = "Pyrolyze qt6 backend"
+description = "Qt 6 (PySide6) backend for the PyRolyze reactive UI framework"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
 license-files = ["LICENSE"]
+authors = [
+    { name = "Gianni Mariani", email = "gianni@mariani.ws" },
+]
+keywords = ["pyrolyze", "qt", "qt6", "pyside6", "gui", "reactive", "ui"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: User Interfaces",
+    "Typing :: Typed",
+]
 requires-python = ">=3.12"
-dependencies = ["pyrolyze>=0.1.0rc3,<0.2", "PySide6>=6.7,<7"]
+# frozendict is imported directly by the generated catalog and learnings.py.
+dependencies = ["pyrolyze>=0.1.0rc3,<0.2", "PySide6>=6.7,<7", "frozendict>=2,<3"]
+
+[project.urls]
+Homepage = "https://github.com/owebeeone/pyrolyze-qt6"
+Documentation = "https://github.com/owebeeone/pyrolyze/tree/main/docs/user"
+Source = "https://github.com/owebeeone/pyrolyze-qt6"
+"Bug Tracker" = "https://github.com/owebeeone/pyrolyze-qt6/issues"
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
@@ -26,4 +50,4 @@ where = ["src"]
 generated-package-directories = ["src/pyrolyze_qt6/_generated"]
 
 [tool.setuptools.package-data]
-"*" = ["*.pyi", "inventory.json"]
+"*" = ["*.pyi", "inventory.json", "py.typed"]

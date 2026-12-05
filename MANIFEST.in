@@ -1,5 +1,5 @@
 include pyrolyze_build_backend.py
 recursive-include pyrolyze_tools *.py
-recursive-include src *.pyi inventory.json
+recursive-include src *.pyi inventory.json py.typed
 recursive-include examples *.py
 recursive-include tests *.py
