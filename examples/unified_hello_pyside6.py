@@ -1,11 +1,11 @@
 """Minimal PySide6 example using ``pyrolyze.unified`` for a leaf widget.
 
 Prefer :func:`pyrolyze.unified.get_unified_native_library` for portable control
-types; use generated ``PySide6UiLibrary`` for layout chrome (main window,
-layouts) until a unified shell API lands.
+types; use the generated ``PySide6UiLibrary`` for layout chrome (main window,
+layouts), which the portable unified API does not provide.
 
 **Run this through the compiler** (do not execute this file directly — the
-``@pyrolyze`` stub will fail). From the ``pyrolyze`` repo root::
+``@pyrolyze`` stub will fail). From the ``pyrolyze-qt6`` repository root::
 
     uv run python examples/run_unified_hello_pyside6.py
 """
