@@ -47,7 +47,7 @@ class PySide6UiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'QLayout': UiWidgetSpec(
+        "QLayout": UiWidgetSpec(
             kind="QLayout",
             mounted_type_name="PySide6.QtWidgets.QLayout",
             constructor_params=frozendict({
@@ -66,6 +66,11 @@ class PySide6UiLibrary:
                 "horizontalSizeConstraint": UiPropSpec(name="horizontalSizeConstraint", annotation=TypeRef(expr='PySide6.QtWidgets.QLayout.SizeConstraint | None'), mode=PropMode.CREATE_UPDATE, constructor_name='horizontalSizeConstraint', setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "verticalSizeConstraint": UiPropSpec(name="verticalSizeConstraint", annotation=TypeRef(expr='PySide6.QtWidgets.QLayout.SizeConstraint | None'), mode=PropMode.CREATE_UPDATE, constructor_name='verticalSizeConstraint', setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "objectName": UiPropSpec(name="objectName", annotation=TypeRef(expr='QString'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "alignment": UiPropSpec(name="alignment", annotation=TypeRef(expr='PySide6.QtCore.Qt.AlignmentFlag'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setAlignment": UiMethodSpec(
@@ -115,7 +120,7 @@ class PySide6UiLibrary:
             default_attach_mount_point_names=('menu_bar',),
             child_policy=ChildPolicy.NONE,
         ),
-        'QStackedLayout': UiWidgetSpec(
+        "QStackedLayout": UiWidgetSpec(
             kind="QStackedLayout",
             mounted_type_name="PySide6.QtWidgets.QStackedLayout",
             constructor_params=frozendict({
@@ -135,6 +140,12 @@ class PySide6UiLibrary:
                 "sizeConstraint": UiPropSpec(name="sizeConstraint", annotation=TypeRef(expr='QLayout::SizeConstraint'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "spacing": UiPropSpec(name="spacing", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "verticalSizeConstraint": UiPropSpec(name="verticalSizeConstraint", annotation=TypeRef(expr='QLayout::SizeConstraint'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "alignment": UiPropSpec(name="alignment", annotation=TypeRef(expr='PySide6.QtCore.Qt.AlignmentFlag'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry": UiPropSpec(name="geometry", annotation=TypeRef(expr='PySide6.QtCore.QRect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setAlignment": UiMethodSpec(
@@ -209,7 +220,7 @@ class PySide6UiLibrary:
             default_attach_mount_point_names=('menu_bar', 'widget'),
             child_policy=ChildPolicy.NONE,
         ),
-        'QVBoxLayout': UiWidgetSpec(
+        "QVBoxLayout": UiWidgetSpec(
             kind="QVBoxLayout",
             mounted_type_name="PySide6.QtWidgets.QVBoxLayout",
             constructor_params=frozendict({
@@ -223,6 +234,13 @@ class PySide6UiLibrary:
                 "sizeConstraint": UiPropSpec(name="sizeConstraint", annotation=TypeRef(expr='QLayout::SizeConstraint'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "spacing": UiPropSpec(name="spacing", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "verticalSizeConstraint": UiPropSpec(name="verticalSizeConstraint", annotation=TypeRef(expr='QLayout::SizeConstraint'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "alignment": UiPropSpec(name="alignment", annotation=TypeRef(expr='PySide6.QtCore.Qt.AlignmentFlag'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "stretch_index": UiPropSpec(name="stretch_index", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "stretch_stretch": UiPropSpec(name="stretch_stretch", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setAlignment": UiMethodSpec(
@@ -327,6 +345,10 @@ class PySide6UiLibrary:
     QT_PROPERTY_SETTER: ClassVar[str] = "setProperty"
 
     @classmethod
+    # NOTE: a trailing `kwds` parameter enables PyRolyze's tail kwds optimization.
+    # The compiler lowers matching wrappers so only actually passed arguments
+    # are forwarded into `UIElement.props`. See
+    # docs/design/Packed_Kwds_UI_Interface_Optimization.md.
     def __element(cls, *, kind: str, kwds: dict[str, Any]) -> UIElement:
         return UIElement(kind=kind, props=dict(kwds))
 
@@ -444,4 +466,4 @@ class PySide6UiLibrary:
             stretch_stretch=stretch_stretch,
         )
 
-GENERATION = '838d675e072d719e784fa29c8a8c31fa1ca08824f0fa486530ca58fbefcf477d'
+GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
