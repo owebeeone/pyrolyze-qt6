@@ -50,7 +50,7 @@ class PySide6UiLibrary:
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
         "QToolBar": UiWidgetSpec(
             kind="QToolBar",
-            mounted_type_name="PySide6.QtWidgets.QToolBar",
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QToolBarMount",
             constructor_params=frozendict({
                 "title": UiParamSpec(name="title", annotation=TypeRef(expr='str'), default_repr=None),
                 "parent": UiParamSpec(name="parent", annotation=TypeRef(expr='PySide6.QtWidgets.QWidget | None'), default_repr='...'),
@@ -341,9 +341,24 @@ class PySide6UiLibrary:
                     replay_kind=MountReplayKind.NONE,
                     prefer_sync=False,
                 ),
+                "widget": MountPointSpec(
+                    name="widget",
+                    accepted_produced_type=TypeRef(expr='PySide6.QtWidgets.QWidget'),
+                    params=(
+                    ),
+                    min_children=0,
+                    max_children=None,
+                    apply_method_name=None,
+                    sync_method_name=None,
+                    place_method_name=None,
+                    append_method_name='addWidget',
+                    detach_method_name='removeWidget',
+                    replay_kind=MountReplayKind.NONE,
+                    prefer_sync=False,
+                ),
             }),
             default_child_mount_point_name='layout',
-            default_attach_mount_point_names=('layout', 'action'),
+            default_attach_mount_point_names=('widget', 'layout', 'action'),
             child_policy=ChildPolicy.NONE,
         ),
         "QToolBox": UiWidgetSpec(
@@ -1490,6 +1505,7 @@ class PySide6UiLibrary:
         layout = MountSelector.named("layout")
         menu = MountSelector.named("menu")
         viewport = MountSelector.named("viewport")
+        widget = MountSelector.named("widget")
 
     QT_PROPERTY_GETTER: ClassVar[str] = "property"
     QT_PROPERTY_SETTER: ClassVar[str] = "setProperty"
@@ -2270,4 +2286,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'

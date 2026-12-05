@@ -345,10 +345,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setRepeatAction": UiMethodLearning(
                         source_props=("repeat_action_action", "repeat_action_threshold_time", "repeat_action_repeat_time"),
@@ -916,6 +918,8 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QComboBox": UiWidgetLearning(
+            # Keeps a currentIndex set before addItems populates the options (QT-5).
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QComboBoxMount",
             event_learnings=frozendict({
                 "on_currentTextChanged": UiEventLearning(
                     signal_name="currentTextChanged",
@@ -1730,10 +1734,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setRepeatAction": UiMethodLearning(
                         source_props=("repeat_action_action", "repeat_action_threshold_time", "repeat_action_repeat_time"),
@@ -2066,10 +2072,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setShortcutAutoRepeat": UiMethodLearning(
                         source_props=("shortcut_auto_repeat_id", "shortcut_auto_repeat_enable"),
@@ -4860,10 +4868,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setShortcutAutoRepeat": UiMethodLearning(
                         source_props=("shortcut_auto_repeat_id", "shortcut_auto_repeat_enable"),
@@ -4932,10 +4942,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setShortcutAutoRepeat": UiMethodLearning(
                         source_props=("shortcut_auto_repeat_id", "shortcut_auto_repeat_enable"),
@@ -5483,10 +5495,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setRepeatAction": UiMethodLearning(
                         source_props=("repeat_action_action", "repeat_action_threshold_time", "repeat_action_repeat_time"),
@@ -5647,10 +5661,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setRepeatAction": UiMethodLearning(
                         source_props=("repeat_action_action", "repeat_action_threshold_time", "repeat_action_repeat_time"),
@@ -5737,10 +5753,12 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         constructor_equivalent=True,
                     ),
                     "setRange": UiMethodLearning(
-                        source_props=("minimum", "maximum"),
+                        # minimum/maximum stay plain props applied in authored order, so a
+                        # range set before value is in place when value is applied (QT-5).
+                        source_props=("range_min", "range_max"),
                         fill_policy=FillPolicy.RETAIN_EFFECTIVE,
                         mode=MethodMode.CREATE_UPDATE,
-                        constructor_equivalent=True,
+                        constructor_equivalent=False,
                     ),
                     "setShortcutAutoRepeat": UiMethodLearning(
                         source_props=("shortcut_auto_repeat_id", "shortcut_auto_repeat_enable"),
@@ -5836,6 +5854,8 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QSplitter": UiWidgetLearning(
+            # Child-based tab, toolbar and splitter mounts (QT-5).
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QSplitterMount",
             event_learnings=frozendict(
                 {
                     "on_splitterMoved": UiEventLearning(
@@ -6324,6 +6344,8 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTabWidget": UiWidgetLearning(
+            # Child-based tab, toolbar and splitter mounts (QT-5).
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QTabWidgetMount",
             event_learnings=frozendict(
                 {
                     "on_currentChanged": UiEventLearning(
@@ -6968,6 +6990,8 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QToolBar": UiWidgetLearning(
+            # Child-based tab, toolbar and splitter mounts (QT-5).
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QToolBarMount",
             event_learnings=frozendict(
                 {
                     "on_actionTriggered": UiEventLearning(

@@ -223,11 +223,8 @@ def test_combo_items_remount_keeps_box_layout_position(engine: PySide6WidgetEngi
     combo = layout.itemAt(1).widget()
     assert isinstance(combo, QComboBox)
     assert _combo_items(combo) == ["x", "y"]
-    assert [layout.itemAt(index).widget().__class__ for index in range(3)] == [
-        QLabel,
-        QComboBox,
-        QLabel,
-    ]
+    expected = (QLabel, QComboBox, QLabel)
+    assert all(isinstance(layout.itemAt(index).widget(), kind) for index, kind in enumerate(expected))
 
 
 # ENG-7 (Qt half): engine-initiated sets do not re-enter author handlers.

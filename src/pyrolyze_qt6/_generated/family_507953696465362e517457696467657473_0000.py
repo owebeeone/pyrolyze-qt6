@@ -1211,6 +1211,8 @@ class PySide6UiLibrary:
                 "geometry_width": UiPropSpec(name="geometry_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "geometry_height": UiPropSpec(name="geometry_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "graphicsEffect": UiPropSpec(name="graphicsEffect", annotation=TypeRef(expr='PySide6.QtWidgets.QGraphicsEffect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "range_min": UiPropSpec(name="range_min", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "range_max": UiPropSpec(name="range_max", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "repeat_action_action": UiPropSpec(name="repeat_action_action", annotation=TypeRef(expr='PySide6.QtWidgets.QAbstractSlider.SliderAction'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "repeat_action_threshold_time": UiPropSpec(name="repeat_action_threshold_time", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "repeat_action_repeat_time": UiPropSpec(name="repeat_action_repeat_time", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
@@ -1313,9 +1315,9 @@ class PySide6UiLibrary:
                         UiParamSpec(name="min", annotation=TypeRef(expr='int'), default_repr=None),
                         UiParamSpec(name="max", annotation=TypeRef(expr='int'), default_repr=None),
                     ),
-                    source_props=("minimum", "maximum"),
+                    source_props=("range_min", "range_max"),
                     fill_policy=FillPolicy.RETAIN_EFFECTIVE,
-                    constructor_equivalent=True,
+                    constructor_equivalent=False,
                 ),
                 "setRepeatAction": UiMethodSpec(
                     name="setRepeatAction",
@@ -2072,6 +2074,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         repeat_action_action: PySide6.QtWidgets.QAbstractSlider.SliderAction | MissingType = MISSING,
         repeat_action_threshold_time: int | MissingType = MISSING,
         repeat_action_repeat_time: int | MissingType = MISSING,
@@ -2156,6 +2160,8 @@ class PySide6UiLibrary:
             geometry_width=geometry_width,
             geometry_height=geometry_height,
             graphicsEffect=graphicsEffect,
+            range_min=range_min,
+            range_max=range_max,
             repeat_action_action=repeat_action_action,
             repeat_action_threshold_time=repeat_action_threshold_time,
             repeat_action_repeat_time=repeat_action_repeat_time,
@@ -2171,4 +2177,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'

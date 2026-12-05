@@ -18,6 +18,7 @@ class PySide6UiLibrary:
         menu_bar = MountSelector.named("menu_bar")
         menu_widget = MountSelector.named("menu_widget")
         status_bar = MountSelector.named("status_bar")
+        tab = MountSelector.named("tab")
         title_bar_widget = MountSelector.named("title_bar_widget")
         viewport = MountSelector.named("viewport")
         widget = MountSelector.named("widget")
@@ -453,6 +454,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         repeat_action_action: PySide6.QtWidgets.QAbstractSlider.SliderAction | MissingType = MISSING,
         repeat_action_threshold_time: int | MissingType = MISSING,
         repeat_action_repeat_time: int | MissingType = MISSING,
@@ -1997,6 +2000,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         repeat_action_action: PySide6.QtWidgets.QAbstractSlider.SliderAction | MissingType = MISSING,
         repeat_action_threshold_time: int | MissingType = MISSING,
         repeat_action_repeat_time: int | MissingType = MISSING,
@@ -2340,6 +2345,8 @@ class PySide6UiLibrary:
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
         groupSeparatorShown: bool | MissingType = MISSING,
         lineEdit: PySide6.QtWidgets.QLineEdit | MissingType = MISSING,
+        range_min: float | MissingType = MISSING,
+        range_max: float | MissingType = MISSING,
         shortcut_auto_repeat_id: int | MissingType = MISSING,
         shortcut_auto_repeat_enable: bool | MissingType = MISSING,
         shortcut_enabled_id: int | MissingType = MISSING,
@@ -5727,6 +5734,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         shortcut_auto_repeat_id: int | MissingType = MISSING,
         shortcut_auto_repeat_enable: bool | MissingType = MISSING,
         shortcut_enabled_id: int | MissingType = MISSING,
@@ -5813,6 +5822,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         result: int | MissingType = MISSING,
         shortcut_auto_repeat_id: int | MissingType = MISSING,
         shortcut_auto_repeat_enable: bool | MissingType = MISSING,
@@ -6405,6 +6416,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         repeat_action_action: PySide6.QtWidgets.QAbstractSlider.SliderAction | MissingType = MISSING,
         repeat_action_threshold_time: int | MissingType = MISSING,
         repeat_action_repeat_time: int | MissingType = MISSING,
@@ -6571,6 +6584,8 @@ class PySide6UiLibrary:
         geometry_width: int | MissingType = MISSING,
         geometry_height: int | MissingType = MISSING,
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         repeat_action_action: PySide6.QtWidgets.QAbstractSlider.SliderAction | MissingType = MISSING,
         repeat_action_threshold_time: int | MissingType = MISSING,
         repeat_action_repeat_time: int | MissingType = MISSING,
@@ -6672,6 +6687,8 @@ class PySide6UiLibrary:
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
         groupSeparatorShown: bool | MissingType = MISSING,
         lineEdit: PySide6.QtWidgets.QLineEdit | MissingType = MISSING,
+        range_min: int | MissingType = MISSING,
+        range_max: int | MissingType = MISSING,
         shortcut_auto_repeat_id: int | MissingType = MISSING,
         shortcut_auto_repeat_enable: bool | MissingType = MISSING,
         shortcut_enabled_id: int | MissingType = MISSING,

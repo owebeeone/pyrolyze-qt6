@@ -492,6 +492,8 @@ class PySide6UiLibrary:
                 "graphicsEffect": UiPropSpec(name="graphicsEffect", annotation=TypeRef(expr='PySide6.QtWidgets.QGraphicsEffect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "groupSeparatorShown": UiPropSpec(name="groupSeparatorShown", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "lineEdit": UiPropSpec(name="lineEdit", annotation=TypeRef(expr='PySide6.QtWidgets.QLineEdit'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "range_min": UiPropSpec(name="range_min", annotation=TypeRef(expr='float'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "range_max": UiPropSpec(name="range_max", annotation=TypeRef(expr='float'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "shortcut_auto_repeat_id": UiPropSpec(name="shortcut_auto_repeat_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "shortcut_auto_repeat_enable": UiPropSpec(name="shortcut_auto_repeat_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "shortcut_enabled_id": UiPropSpec(name="shortcut_enabled_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
@@ -611,9 +613,9 @@ class PySide6UiLibrary:
                         UiParamSpec(name="min", annotation=TypeRef(expr='float'), default_repr=None),
                         UiParamSpec(name="max", annotation=TypeRef(expr='float'), default_repr=None),
                     ),
-                    source_props=("minimum", "maximum"),
+                    source_props=("range_min", "range_max"),
                     fill_policy=FillPolicy.RETAIN_EFFECTIVE,
-                    constructor_equivalent=True,
+                    constructor_equivalent=False,
                 ),
                 "setShortcutAutoRepeat": UiMethodSpec(
                     name="setShortcutAutoRepeat",
@@ -1711,6 +1713,8 @@ class PySide6UiLibrary:
         graphicsEffect: PySide6.QtWidgets.QGraphicsEffect | MissingType = MISSING,
         groupSeparatorShown: bool | MissingType = MISSING,
         lineEdit: PySide6.QtWidgets.QLineEdit | MissingType = MISSING,
+        range_min: float | MissingType = MISSING,
+        range_max: float | MissingType = MISSING,
         shortcut_auto_repeat_id: int | MissingType = MISSING,
         shortcut_auto_repeat_enable: bool | MissingType = MISSING,
         shortcut_enabled_id: int | MissingType = MISSING,
@@ -1804,6 +1808,8 @@ class PySide6UiLibrary:
             graphicsEffect=graphicsEffect,
             groupSeparatorShown=groupSeparatorShown,
             lineEdit=lineEdit,
+            range_min=range_min,
+            range_max=range_max,
             shortcut_auto_repeat_id=shortcut_auto_repeat_id,
             shortcut_auto_repeat_enable=shortcut_auto_repeat_enable,
             shortcut_enabled_id=shortcut_enabled_id,
@@ -2160,4 +2166,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'

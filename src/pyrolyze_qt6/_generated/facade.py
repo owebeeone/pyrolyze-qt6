@@ -134,6 +134,7 @@ class PySide6UiLibrary(metaclass=LazyUiLibraryMeta):
         menu_bar = MountSelector.named("menu_bar")
         menu_widget = MountSelector.named("menu_widget")
         status_bar = MountSelector.named("status_bar")
+        tab = MountSelector.named("tab")
         title_bar_widget = MountSelector.named("title_bar_widget")
         viewport = MountSelector.named("viewport")
         widget = MountSelector.named("widget")

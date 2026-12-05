@@ -186,3 +186,114 @@ def test_engine_value_writes_do_not_fire_value_events(engine: PySide6WidgetEngin
     assert node.widget.isChecked() and calls == []
     node.widget.click()
     assert calls == [(False,)]
+
+
+# QT-5: QtUx value ranges, combo order, tabs, toolbar and splitter children.
+
+
+def test_int_and_float_fields_set_range_before_value(engine: PySide6WidgetEngine) -> None:
+    ux = QtUx()
+    assert engine.mount(ux.int_field(value=500, max_value=1000)).widget.value() == 500
+    assert engine.mount(ux.float_field(value=150.0, max_value=200.0)).widget.value() == 150.0
+    wide = engine.mount(ux.int_field(value=-70000))
+    assert wide.widget.value() == -70000
+    assert engine.mount(ux.float_field(value=1.0e6)).widget.value() == 1.0e6
+    engine.update(wide, ux.int_field(value=5000, min_value=0, max_value=10000))
+    assert (wide.widget.minimum(), wide.widget.maximum(), wide.widget.value()) == (0, 10000, 5000)
+
+
+def test_slider_range_before_value(engine: PySide6WidgetEngine) -> None:
+    node = engine.mount(QtUx().slider(value=150, max_value=200))
+    assert node.widget.value() == 150
+    engine.update(node, QtUx().slider(value=350, max_value=400))
+    assert (node.widget.maximum(), node.widget.value()) == (400, 350)
+
+
+def test_combo_box_applies_items_before_current_index(engine: PySide6WidgetEngine) -> None:
+    ux = QtUx()
+    node = engine.mount(ux.combo_box(items=("a", "b", "c"), current_index=2))
+    assert node.widget.currentIndex() == 2
+    engine.update(node, ux.combo_box(items=("a", "b", "c"), current_index=1))
+    assert node.widget.currentIndex() == 1
+    engine.update(node, ux.combo_box(items=("x", "y", "z", "w"), current_index=3))
+    assert (node.widget.count(), node.widget.currentText()) == (4, "w")
+
+
+def _page(title: str) -> E:
+    return E(kind="QWidget", props={"windowTitle": title}, call_site_id=f"page-{title}")
+
+
+def _button(text: str) -> E:
+    return E(kind="QPushButton", props={"text": text}, call_site_id=f"button-{text}")
+
+
+def test_tab_stack_children_mount_as_tabs(engine: PySide6WidgetEngine) -> None:
+    def tabs(*titles: str) -> E:
+        return E(kind="QTabWidget", props=QtUx().tab_stack().props, children=tuple(_page(t) for t in titles))
+
+    node = engine.mount(tabs("A", "B", "C"))
+    titles = lambda: [node.widget.tabText(i) for i in range(node.widget.count())]  # noqa: E731
+    assert titles() == ["A", "B", "C"]
+    assert node.widget.cornerWidget() is None
+    engine.update(node, tabs("C", "A"))
+    assert titles() == ["C", "A"]
+    engine.update(node, E(kind="QTabWidget", props={}, children=(_page("C"), E(
+        kind="QWidget", props={"windowTitle": "A2"}, call_site_id="page-A"))))
+    assert titles() == ["C", "A2"]
+
+
+def test_tab_widget_keeps_index_based_qt_api(app: QApplication) -> None:
+    from PySide6.QtWidgets import QWidget
+
+    from pyrolyze_qt6.mount_adapters import QTabWidgetMount
+
+    tabs = QTabWidgetMount()
+    first, second = QWidget(), QWidget()
+    tabs.addTab(first, "one")
+    tabs.insertTab(0, second, "zero")
+    tabs.removeTab(0)
+    assert [tabs.tabText(i) for i in range(tabs.count())] == ["one"]
+    first.setWindowTitle("ignored")
+    assert tabs.tabText(0) == "one"
+
+
+def test_tool_bar_children_mount_and_reorder(engine: PySide6WidgetEngine) -> None:
+    def toolbar(*texts: str) -> E:
+        return E(kind="QToolBar", props=QtUx().tool_bar(title="t").props, children=tuple(_button(t) for t in texts))
+
+    node = engine.mount(toolbar("a", "b", "c"))
+    labels = lambda: [node.widget.widgetForAction(a).text() for a in node.widget.actions()]  # noqa: E731
+    assert labels() == ["a", "b", "c"]
+    engine.update(node, toolbar("c", "a"))
+    assert labels() == ["c", "a"]
+    assert all(not node.widget.widgetForAction(a).isHidden() for a in node.widget.actions())
+
+
+def test_splitter_children_mount_and_reorder(engine: PySide6WidgetEngine) -> None:
+    def splitter(*texts: str) -> E:
+        return E(kind="QSplitter", props={}, children=tuple(_button(t) for t in texts))
+
+    node = engine.mount(splitter("1", "2", "3"))
+    texts = lambda: [  # noqa: E731
+        node.widget.widget(i).text() for i in range(node.widget.count()) if node.widget.widget(i).parent() is node.widget
+    ]
+    assert texts() == ["1", "2", "3"]
+    engine.update(node, splitter("3", "1"))
+    assert texts() == ["3", "1"]
+    assert all(not node.widget.widget(i).isHidden() for i in range(node.widget.count()))
+
+
+def test_box_layout_children_keep_their_own_stretch(engine: PySide6WidgetEngine) -> None:
+    from pyrolyze.api import MountDirective, MountSelector
+
+    def placed(text: str, stretch: int) -> MountDirective:
+        return MountDirective(
+            selectors=(MountSelector.named("widget")(stretch=stretch),),
+            children=(_button(text),),
+        )
+
+    node = engine.mount(E(kind="QWidget", props={}, children=(
+        E(kind="QVBoxLayout", props={}, call_site_id="box", children=(placed("a", 1), placed("b", 3))),
+    )))
+    layout = node.widget.layout()
+    assert [layout.stretch(i) for i in range(layout.count())] == [1, 3]

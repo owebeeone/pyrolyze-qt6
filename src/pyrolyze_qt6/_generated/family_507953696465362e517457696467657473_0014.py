@@ -782,7 +782,7 @@ class PySide6UiLibrary:
         ),
         "QTabWidget": UiWidgetSpec(
             kind="QTabWidget",
-            mounted_type_name="PySide6.QtWidgets.QTabWidget",
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QTabWidgetMount",
             constructor_params=frozendict({
                 "parent": UiParamSpec(name="parent", annotation=TypeRef(expr='PySide6.QtWidgets.QWidget | None'), default_repr='...'),
                 "tabPosition": UiParamSpec(name="tabPosition", annotation=TypeRef(expr='PySide6.QtWidgets.QTabWidget.TabPosition | None'), default_repr='...'),
@@ -1183,9 +1183,24 @@ class PySide6UiLibrary:
                     replay_kind=MountReplayKind.NONE,
                     prefer_sync=False,
                 ),
+                "tab": MountPointSpec(
+                    name="tab",
+                    accepted_produced_type=TypeRef(expr='PySide6.QtWidgets.QWidget'),
+                    params=(
+                    ),
+                    min_children=0,
+                    max_children=None,
+                    apply_method_name=None,
+                    sync_method_name=None,
+                    place_method_name='insertTab',
+                    append_method_name='addTab',
+                    detach_method_name='removeTab',
+                    replay_kind=MountReplayKind.INDEX,
+                    prefer_sync=False,
+                ),
             }),
-            default_child_mount_point_name='layout',
-            default_attach_mount_point_names=('layout', 'action'),
+            default_child_mount_point_name='tab',
+            default_attach_mount_point_names=('tab', 'layout', 'action'),
             child_policy=ChildPolicy.NONE,
         ),
         "QTableView": UiWidgetSpec(
@@ -1679,6 +1694,7 @@ class PySide6UiLibrary:
         action = MountSelector.named("action")
         corner_widget = MountSelector.named("corner_widget")
         layout = MountSelector.named("layout")
+        tab = MountSelector.named("tab")
         viewport = MountSelector.named("viewport")
         widget = MountSelector.named("widget")
 
@@ -2497,4 +2513,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'

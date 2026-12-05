@@ -449,7 +449,7 @@ class PySide6UiLibrary:
         ),
         "QComboBox": UiWidgetSpec(
             kind="QComboBox",
-            mounted_type_name="PySide6.QtWidgets.QComboBox",
+            mounted_type_name="pyrolyze_qt6.mount_adapters.QComboBoxMount",
             constructor_params=frozendict({
                 "parent": UiParamSpec(name="parent", annotation=TypeRef(expr='PySide6.QtWidgets.QWidget | None'), default_repr='...'),
                 "editable": UiParamSpec(name="editable", annotation=TypeRef(expr='bool | None'), default_repr='...'),
@@ -2444,4 +2444,4 @@ class PySide6UiLibrary:
             on_timeChanged=on_timeChanged,
         )
 
-GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
