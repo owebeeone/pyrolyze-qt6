@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -32,6 +33,13 @@ assert isinstance(node.mountable, QLabel) and node.mountable.text() == "hi"
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 DIST = ROOT / "build" / "release" / PROJECT["version"]
+# The declared PySide6 floor, tested by its own leg on the newest Python it supports.
+PYSIDE6_FLOOR = next(
+    match.group(1)
+    for requirement in PROJECT["dependencies"]
+    if (match := re.fullmatch(r"PySide6>=([0-9.]+),<7", requirement.replace(" ", "")))
+)
+PYSIDE6_FLOOR_PYTHON = "3.12"
 
 
 def run(command: list[str], *, cwd: Path = ROOT) -> None:
@@ -66,6 +74,8 @@ def main() -> None:
     run(uv_run(BUILD_PYTHON, ["twine==7.0.0"]) + ["-m", "twine", "check", "--strict", wheel, sdist])
     for python in PYTHONS:
         run(uv_run(python, [wheel, *TEST_REQUIREMENTS]) + ["-m", "pytest", "-q", "-p", "no:cacheprovider"])
+    floor = [wheel, f"PySide6~={PYSIDE6_FLOOR}.0", *TEST_REQUIREMENTS]
+    run(uv_run(PYSIDE6_FLOOR_PYTHON, floor) + ["-m", "pytest", "-q", "-p", "no:cacheprovider"])
     with tempfile.TemporaryDirectory() as outside:
         for distribution in (wheel, sdist):
             run(uv_run(BUILD_PYTHON, [distribution]) + ["-I", "-c", SMOKE], cwd=Path(outside))
