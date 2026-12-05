@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
+import shiboken6
+from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication, QBoxLayout, QLayout, QWidget
 
 from pyrolyze.api import MISSING, UIElement
@@ -45,6 +47,10 @@ class _PySide6MountableEngine(MountableEngine):
         mount_states: Mapping[tuple[object, ...], MountState],
         old_mount_states: Mapping[tuple[object, ...], MountState] | None,
     ) -> None:
+        if isinstance(parent, QWidget):
+            mount_states, old_mount_states = _release_replaced_widget_layout(
+                parent, mount_states, old_mount_states
+            )
         if not isinstance(parent, QBoxLayout):
             super()._apply_child_mount_states(parent, child_nodes, mount_states, old_mount_states)
             return
@@ -219,12 +225,74 @@ def _restore_widget_placement(widget: object, placement: object | None) -> None:
         widget.setParent(placement.parent_widget)
 
 
-def _dispose_widget(widget: object) -> None:
-    if not isinstance(widget, QWidget):
+def _is_set_layout_state(state: MountState) -> bool:
+    return state.mount_point.apply_method_name == "setLayout"
+
+
+def _release_replaced_widget_layout(
+    parent: QWidget,
+    mount_states: Mapping[tuple[object, ...], MountState],
+    old_mount_states: Mapping[tuple[object, ...], MountState] | None,
+) -> tuple[
+    Mapping[tuple[object, ...], MountState],
+    Mapping[tuple[object, ...], MountState] | None,
+]:
+    """Uninstall an engine-installed layout that the next mount pass replaces or drops.
+
+    ``QWidget.setLayout`` refuses a new layout while another one is installed and
+    has no detach operation, so the previous layout is deleted immediately (its
+    widgets stay parented to ``parent`` until their own nodes are disposed).
+    Empty ``setLayout`` states are dropped because ``setLayout(None)`` is a no-op.
+    """
+    old_layouts = {
+        id(reference.value)
+        for state in (old_mount_states or {}).values()
+        if _is_set_layout_state(state)
+        for reference in state.objects
+    }
+    if not old_layouts:
+        return mount_states, old_mount_states
+    wanted = {
+        id(reference.value)
+        for state in mount_states.values()
+        if _is_set_layout_state(state)
+        for reference in state.objects
+    }
+    current = parent.layout()
+    if current is not None and id(current) in old_layouts and id(current) not in wanted:
+        shiboken6.delete(current)
+    return (
+        {
+            key: state
+            for key, state in mount_states.items()
+            if state.objects or not _is_set_layout_state(state)
+        },
+        {
+            key: state
+            for key, state in (old_mount_states or {}).items()
+            if key in mount_states or not _is_set_layout_state(state)
+        },
+    )
+
+
+def _dispose_widget(mountable: object) -> None:
+    if not isinstance(mountable, QObject) or not shiboken6.isValid(mountable):
         return
-    widget.hide()
-    widget.setParent(None)
-    widget.deleteLater()
+    if isinstance(mountable, QWidget):
+        mountable.hide()
+        mountable.setParent(None)
+    elif isinstance(mountable, QLayout):
+        # A layout does not own the widgets it arranges (their parent is the
+        # host widget). Children of a remounted layout node are not disposed
+        # node by node, so release whatever the layout still holds.
+        while mountable.count():
+            item = mountable.takeAt(mountable.count() - 1)
+            if item is None:
+                break
+            child = item.widget() or item.layout()
+            if child is not None:
+                _dispose_widget(child)
+    mountable.deleteLater()
 
 
 __all__ = ["MountedWidgetNode", "PySide6WidgetEngine", "WidgetNodeKey"]
