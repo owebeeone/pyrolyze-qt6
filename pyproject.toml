@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "pyrolyze-qt6"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "Qt 6 (PySide6) backend for the PyRolyze reactive UI framework"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
