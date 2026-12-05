@@ -8,7 +8,7 @@ as native PySide6 widgets.
 pip install pyrolyze pyrolyze-qt6
 ```
 
-Requires Python 3.12 or later and PySide6 6.7 or later (below 7).
+Requires Python 3.12 or later and PySide6 6.8 or later (below 7).
 
 ## Two ways to author UI
 
