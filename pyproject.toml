@@ -50,4 +50,4 @@ where = ["src"]
 generated-package-directories = ["src/pyrolyze_qt6/_generated"]
 
 [tool.setuptools.package-data]
-"*" = ["*.pyi", "inventory.json"]
+"*" = ["*.pyi", "inventory.json", "py.typed"]
