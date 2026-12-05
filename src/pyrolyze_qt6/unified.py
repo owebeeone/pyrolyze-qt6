@@ -21,6 +21,13 @@ from pyrolyze_qt6.generated_library import PySide6UiLibrary
 from pyrolyze.unified.base import UnifiedNativeLibrary
 
 
+# Explicit wide bounds for int_field / float_field when the author gives none.
+_INT_FIELD_MIN = -(2**31)
+_INT_FIELD_MAX = 2**31 - 1
+_FLOAT_FIELD_MIN = -1e9
+_FLOAT_FIELD_MAX = 1e9
+
+
 class _QtStructuralMeta(ABCMeta):
     def __getattr__(cls, name: str) -> Any:
         if name not in PySide6UiLibrary.UI_INTERFACE.entries:
@@ -66,11 +73,14 @@ class QtUnifiedNativeLibrary(UnifiedNativeLibrary, metaclass=_QtStructuralMeta):
         step: int = 1,
         **props: Any,
     ) -> UIElement:
-        merged: dict[str, Any] = {"value": value, "singleStep": step, **props}
-        if min_value is not None:
-            merged["minimum"] = min_value
-        if max_value is not None:
-            merged["maximum"] = max_value
+        # The range goes first so value is not clamped to Qt's default 0..99.
+        merged: dict[str, Any] = {
+            "minimum": _INT_FIELD_MIN if min_value is None else min_value,
+            "maximum": _INT_FIELD_MAX if max_value is None else max_value,
+            "value": value,
+            "singleStep": step,
+            **props,
+        }
         return UIElement(kind="QSpinBox", props=merged)
 
     def float_field(
@@ -82,11 +92,14 @@ class QtUnifiedNativeLibrary(UnifiedNativeLibrary, metaclass=_QtStructuralMeta):
         step: float = 0.1,
         **props: Any,
     ) -> UIElement:
-        merged: dict[str, Any] = {"value": value, "singleStep": step, **props}
-        if min_value is not None:
-            merged["minimum"] = min_value
-        if max_value is not None:
-            merged["maximum"] = max_value
+        # The range goes first so value is not clamped to Qt's default 0..99.99.
+        merged: dict[str, Any] = {
+            "minimum": _FLOAT_FIELD_MIN if min_value is None else min_value,
+            "maximum": _FLOAT_FIELD_MAX if max_value is None else max_value,
+            "value": value,
+            "singleStep": step,
+            **props,
+        }
         return UIElement(kind="QDoubleSpinBox", props=merged)
 
     def combo_box(
@@ -96,6 +109,7 @@ class QtUnifiedNativeLibrary(UnifiedNativeLibrary, metaclass=_QtStructuralMeta):
         current_index: int = 0,
         **props: Any,
     ) -> UIElement:
+        # currentIndex is applied after addItems (see the QComboBox learnings).
         merged: dict[str, Any] = {"items": list(items), "currentIndex": current_index, **props}
         return UIElement(kind="QComboBox", props=merged)
 

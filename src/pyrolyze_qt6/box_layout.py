@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QBoxLayout, QLayout, QLayoutItem, QWidget
 
 from pyrolyze.backends.model import MountState
 from pyrolyze.backends.mountable_engine import MountedMountableNode
+from pyrolyze.backends.mounts import mount_values_for
 
 
 def reconcile_box_layout_children(
@@ -18,12 +19,13 @@ def reconcile_box_layout_children(
 ) -> None:
     # Both mount routes share one index space. Keep the flattened authored order
     # rather than independently replaying each route's local indices.
-    state_by_child = {
-        id(reference.value): state
+    # Per-child mount values: an ordered mount's children can each carry their own.
+    values_by_child = {
+        id(reference.value): mount_values_for(state, reference)
         for state in states.values()
         for reference in state.objects
     }
-    ordered = [child.mountable for child in children if id(child.mountable) in state_by_child]
+    ordered = [child.mountable for child in children if id(child.mountable) in values_by_child]
     items: dict[int, tuple[QLayoutItem, int]] = {}
     physical: list[object] = []
     for index in range(parent.count()):
@@ -52,12 +54,12 @@ def reconcile_box_layout_children(
             else:
                 raise TypeError(f"unsupported box-layout child {type(child).__name__}")
     for index, child in enumerate(ordered):
-        state = state_by_child[id(child)]
-        stretch = state.values.get("stretch")
+        values = values_by_child[id(child)]
+        stretch = values.get("stretch")
         if stretch is None:
             existing = items.get(id(child))
             stretch = 0 if existing is None else existing[1]
         parent.setStretch(index, int(stretch))
-        alignment = state.values.get("alignment")
+        alignment = values.get("alignment")
         if alignment is not None:
             parent.itemAt(index).setAlignment(Qt.AlignmentFlag(alignment))

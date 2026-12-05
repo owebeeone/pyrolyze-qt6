@@ -48,7 +48,7 @@ class PySide6UiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'QListView': UiWidgetSpec(
+        "QListView": UiWidgetSpec(
             kind="QListView",
             mounted_type_name="PySide6.QtWidgets.QListView",
             constructor_params=frozendict({
@@ -120,6 +120,7 @@ class PySide6UiLibrary:
                 "iconSize": UiPropSpec(name="iconSize", annotation=TypeRef(expr='QSize'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "inputMethodHints": UiPropSpec(name="inputMethodHints", annotation=TypeRef(expr='QFlags<Qt::InputMethodHint>'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "isActiveWindow": UiPropSpec(name="isActiveWindow", annotation=TypeRef(expr='bool'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "keyboardSearchFlags": UiPropSpec(name="keyboardSearchFlags", annotation=TypeRef(expr='QFlags<Qt::MatchFlag>'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "layoutDirection": UiPropSpec(name="layoutDirection", annotation=TypeRef(expr='Qt::LayoutDirection'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "lineWidth": UiPropSpec(name="lineWidth", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "locale": UiPropSpec(name="locale", annotation=TypeRef(expr='QLocale'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
@@ -171,6 +172,39 @@ class PySide6UiLibrary:
                 "windowTitle": UiPropSpec(name="windowTitle", annotation=TypeRef(expr='QString'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "x": UiPropSpec(name="x", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "y": UiPropSpec(name="y", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "base_size_basew": UiPropSpec(name="base_size_basew", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "base_size_baseh": UiPropSpec(name="base_size_baseh", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_width": UiPropSpec(name="fixed_size_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_height": UiPropSpec(name="fixed_size_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_x": UiPropSpec(name="geometry_x", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_y": UiPropSpec(name="geometry_y", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_width": UiPropSpec(name="geometry_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_height": UiPropSpec(name="geometry_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "graphicsEffect": UiPropSpec(name="graphicsEffect", annotation=TypeRef(expr='PySide6.QtWidgets.QGraphicsEffect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "horizontalScrollBar": UiPropSpec(name="horizontalScrollBar", annotation=TypeRef(expr='PySide6.QtWidgets.QScrollBar'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "row_hidden_row": UiPropSpec(name="row_hidden_row", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "row_hidden_hide": UiPropSpec(name="row_hidden_hide", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_id": UiPropSpec(name="shortcut_auto_repeat_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_enable": UiPropSpec(name="shortcut_auto_repeat_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_id": UiPropSpec(name="shortcut_enabled_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_enable": UiPropSpec(name="shortcut_enabled_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_width": UiPropSpec(name="size_increment_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_height": UiPropSpec(name="size_increment_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_horizontal": UiPropSpec(name="size_policy_horizontal", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "state": UiPropSpec(name="state", annotation=TypeRef(expr='PySide6.QtWidgets.QAbstractItemView.State'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "verticalScrollBar": UiPropSpec(name="verticalScrollBar", annotation=TypeRef(expr='PySide6.QtWidgets.QScrollBar'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_left": UiPropSpec(name="viewport_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_top": UiPropSpec(name="viewport_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_right": UiPropSpec(name="viewport_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_bottom": UiPropSpec(name="viewport_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "wrapping": UiPropSpec(name="wrapping", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -450,7 +484,7 @@ class PySide6UiLibrary:
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
         ),
-        'QListWidget': UiWidgetSpec(
+        "QListWidget": UiWidgetSpec(
             kind="QListWidget",
             mounted_type_name="PySide6.QtWidgets.QListWidget",
             constructor_params=frozendict({
@@ -507,6 +541,7 @@ class PySide6UiLibrary:
                 "isActiveWindow": UiPropSpec(name="isActiveWindow", annotation=TypeRef(expr='bool'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "isWrapping": UiPropSpec(name="isWrapping", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "itemAlignment": UiPropSpec(name="itemAlignment", annotation=TypeRef(expr='QFlags<Qt::AlignmentFlag>'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "keyboardSearchFlags": UiPropSpec(name="keyboardSearchFlags", annotation=TypeRef(expr='QFlags<Qt::MatchFlag>'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "layoutDirection": UiPropSpec(name="layoutDirection", annotation=TypeRef(expr='Qt::LayoutDirection'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "layoutMode": UiPropSpec(name="layoutMode", annotation=TypeRef(expr='QListView::LayoutMode'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "lineWidth": UiPropSpec(name="lineWidth", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
@@ -567,6 +602,40 @@ class PySide6UiLibrary:
                 "wordWrap": UiPropSpec(name="wordWrap", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "x": UiPropSpec(name="x", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "y": UiPropSpec(name="y", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "base_size_basew": UiPropSpec(name="base_size_basew", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "base_size_baseh": UiPropSpec(name="base_size_baseh", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "currentItem": UiPropSpec(name="currentItem", annotation=TypeRef(expr='PySide6.QtWidgets.QListWidgetItem'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_width": UiPropSpec(name="fixed_size_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_height": UiPropSpec(name="fixed_size_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_x": UiPropSpec(name="geometry_x", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_y": UiPropSpec(name="geometry_y", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_width": UiPropSpec(name="geometry_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_height": UiPropSpec(name="geometry_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "graphicsEffect": UiPropSpec(name="graphicsEffect", annotation=TypeRef(expr='PySide6.QtWidgets.QGraphicsEffect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "horizontalScrollBar": UiPropSpec(name="horizontalScrollBar", annotation=TypeRef(expr='PySide6.QtWidgets.QScrollBar'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "row_hidden_row": UiPropSpec(name="row_hidden_row", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "row_hidden_hide": UiPropSpec(name="row_hidden_hide", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_id": UiPropSpec(name="shortcut_auto_repeat_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_enable": UiPropSpec(name="shortcut_auto_repeat_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_id": UiPropSpec(name="shortcut_enabled_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_enable": UiPropSpec(name="shortcut_enabled_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_width": UiPropSpec(name="size_increment_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_height": UiPropSpec(name="size_increment_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_horizontal": UiPropSpec(name="size_policy_horizontal", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "state": UiPropSpec(name="state", annotation=TypeRef(expr='PySide6.QtWidgets.QAbstractItemView.State'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "verticalScrollBar": UiPropSpec(name="verticalScrollBar", annotation=TypeRef(expr='PySide6.QtWidgets.QScrollBar'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_left": UiPropSpec(name="viewport_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_top": UiPropSpec(name="viewport_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_right": UiPropSpec(name="viewport_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_bottom": UiPropSpec(name="viewport_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "wrapping": UiPropSpec(name="wrapping", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -789,6 +858,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentRowChanged": UiEventSpec(
+                    name="on_currentRowChanged",
+                    signal_name="currentRowChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_currentTextChanged": UiEventSpec(
+                    name="on_currentTextChanged",
+                    signal_name="currentTextChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_itemSelectionChanged": UiEventSpec(
+                    name="on_itemSelectionChanged",
+                    signal_name="itemSelectionChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -856,7 +940,7 @@ class PySide6UiLibrary:
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
         ),
-        'QMainWindow': UiWidgetSpec(
+        "QMainWindow": UiWidgetSpec(
             kind="QMainWindow",
             mounted_type_name="PySide6.QtWidgets.QMainWindow",
             constructor_params=frozendict({
@@ -943,6 +1027,33 @@ class PySide6UiLibrary:
                 "windowTitle": UiPropSpec(name="windowTitle", annotation=TypeRef(expr='QString'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "x": UiPropSpec(name="x", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "y": UiPropSpec(name="y", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "base_size_basew": UiPropSpec(name="base_size_basew", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "base_size_baseh": UiPropSpec(name="base_size_baseh", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "corner_corner": UiPropSpec(name="corner_corner", annotation=TypeRef(expr='PySide6.QtCore.Qt.Corner'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "corner_area": UiPropSpec(name="corner_area", annotation=TypeRef(expr='PySide6.QtCore.Qt.DockWidgetArea'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_width": UiPropSpec(name="fixed_size_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_height": UiPropSpec(name="fixed_size_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_x": UiPropSpec(name="geometry_x", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_y": UiPropSpec(name="geometry_y", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_width": UiPropSpec(name="geometry_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_height": UiPropSpec(name="geometry_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "graphicsEffect": UiPropSpec(name="graphicsEffect", annotation=TypeRef(expr='PySide6.QtWidgets.QGraphicsEffect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_id": UiPropSpec(name="shortcut_auto_repeat_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_enable": UiPropSpec(name="shortcut_auto_repeat_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_id": UiPropSpec(name="shortcut_enabled_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_enable": UiPropSpec(name="shortcut_enabled_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_width": UiPropSpec(name="size_increment_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_height": UiPropSpec(name="size_increment_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_horizontal": UiPropSpec(name="size_policy_horizontal", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "tab_position_areas": UiPropSpec(name="tab_position_areas", annotation=TypeRef(expr='PySide6.QtCore.Qt.DockWidgetArea'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "tab_position_tab_position": UiPropSpec(name="tab_position_tab_position", annotation=TypeRef(expr='PySide6.QtWidgets.QTabWidget.TabPosition'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -1210,7 +1321,7 @@ class PySide6UiLibrary:
             default_attach_mount_point_names=('menu_bar', 'status_bar', 'layout', 'central_widget', 'action', 'menu_widget'),
             child_policy=ChildPolicy.NONE,
         ),
-        'QMdiArea': UiWidgetSpec(
+        "QMdiArea": UiWidgetSpec(
             kind="QMdiArea",
             mounted_type_name="PySide6.QtWidgets.QMdiArea",
             constructor_params=frozendict({
@@ -1304,6 +1415,38 @@ class PySide6UiLibrary:
                 "windowTitle": UiPropSpec(name="windowTitle", annotation=TypeRef(expr='QString'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "x": UiPropSpec(name="x", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "y": UiPropSpec(name="y", annotation=TypeRef(expr='int'), mode=PropMode.READONLY, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "activeSubWindow": UiPropSpec(name="activeSubWindow", annotation=TypeRef(expr='PySide6.QtWidgets.QMdiSubWindow'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "base_size_basew": UiPropSpec(name="base_size_basew", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "base_size_baseh": UiPropSpec(name="base_size_baseh", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_left": UiPropSpec(name="contents_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_top": UiPropSpec(name="contents_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_right": UiPropSpec(name="contents_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_width": UiPropSpec(name="fixed_size_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "fixed_size_height": UiPropSpec(name="fixed_size_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_x": UiPropSpec(name="geometry_x", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_y": UiPropSpec(name="geometry_y", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_width": UiPropSpec(name="geometry_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "geometry_height": UiPropSpec(name="geometry_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "graphicsEffect": UiPropSpec(name="graphicsEffect", annotation=TypeRef(expr='PySide6.QtWidgets.QGraphicsEffect'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "horizontalScrollBar": UiPropSpec(name="horizontalScrollBar", annotation=TypeRef(expr='PySide6.QtWidgets.QScrollBar'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "option_option": UiPropSpec(name="option_option", annotation=TypeRef(expr='PySide6.QtWidgets.QMdiArea.AreaOption'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "option_on": UiPropSpec(name="option_on", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_id": UiPropSpec(name="shortcut_auto_repeat_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_auto_repeat_enable": UiPropSpec(name="shortcut_auto_repeat_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_id": UiPropSpec(name="shortcut_enabled_id", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcut_enabled_enable": UiPropSpec(name="shortcut_enabled_enable", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_width": UiPropSpec(name="size_increment_width", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_increment_height": UiPropSpec(name="size_increment_height", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_horizontal": UiPropSpec(name="size_policy_horizontal", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "verticalScrollBar": UiPropSpec(name="verticalScrollBar", annotation=TypeRef(expr='PySide6.QtWidgets.QScrollBar'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_left": UiPropSpec(name="viewport_margins_left", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_top": UiPropSpec(name="viewport_margins_top", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_right": UiPropSpec(name="viewport_margins_right", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "viewport_margins_bottom": UiPropSpec(name="viewport_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setActiveSubWindow": UiMethodSpec(
@@ -1589,6 +1732,10 @@ class PySide6UiLibrary:
     QT_PROPERTY_SETTER: ClassVar[str] = "setProperty"
 
     @classmethod
+    # NOTE: a trailing `kwds` parameter enables PyRolyze's tail kwds optimization.
+    # The compiler lowers matching wrappers so only actually passed arguments
+    # are forwarded into `UIElement.props`. See
+    # docs/design/Packed_Kwds_UI_Interface_Optimization.md.
     def __element(cls, *, kind: str, kwds: dict[str, Any]) -> UIElement:
         return UIElement(kind=kind, props=dict(kwds))
 
@@ -1639,6 +1786,7 @@ class PySide6UiLibrary:
         horizontalScrollMode: Any | MissingType = MISSING,
         iconSize: Any | MissingType = MISSING,
         inputMethodHints: Any | MissingType = MISSING,
+        keyboardSearchFlags: Any | MissingType = MISSING,
         layoutDirection: Any | MissingType = MISSING,
         lineWidth: int | MissingType = MISSING,
         locale: Any | MissingType = MISSING,
@@ -1758,6 +1906,7 @@ class PySide6UiLibrary:
             horizontalScrollMode=horizontalScrollMode,
             iconSize=iconSize,
             inputMethodHints=inputMethodHints,
+            keyboardSearchFlags=keyboardSearchFlags,
             layoutDirection=layoutDirection,
             lineWidth=lineWidth,
             locale=locale,
@@ -1876,6 +2025,7 @@ class PySide6UiLibrary:
         inputMethodHints: Any | MissingType = MISSING,
         isWrapping: bool | MissingType = MISSING,
         itemAlignment: Any | MissingType = MISSING,
+        keyboardSearchFlags: Any | MissingType = MISSING,
         layoutDirection: Any | MissingType = MISSING,
         layoutMode: Any | MissingType = MISSING,
         lineWidth: int | MissingType = MISSING,
@@ -1960,6 +2110,9 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_currentRowChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QListWidget",
@@ -2000,6 +2153,7 @@ class PySide6UiLibrary:
             inputMethodHints=inputMethodHints,
             isWrapping=isWrapping,
             itemAlignment=itemAlignment,
+            keyboardSearchFlags=keyboardSearchFlags,
             layoutDirection=layoutDirection,
             layoutMode=layoutMode,
             lineWidth=lineWidth,
@@ -2084,6 +2238,9 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wrapping=wrapping,
+            on_currentRowChanged=on_currentRowChanged,
+            on_currentTextChanged=on_currentTextChanged,
+            on_itemSelectionChanged=on_itemSelectionChanged,
         )
 
     @classmethod
@@ -2450,4 +2607,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = '838d675e072d719e784fa29c8a8c31fa1ca08824f0fa486530ca58fbefcf477d'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'

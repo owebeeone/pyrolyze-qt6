@@ -45,7 +45,7 @@ class PySide6UiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'QAction': UiWidgetSpec(
+        "QAction": UiWidgetSpec(
             kind="QAction",
             mounted_type_name="PySide6.QtGui.QAction",
             constructor_params=frozendict({
@@ -90,6 +90,9 @@ class PySide6UiLibrary:
                 "shortcutVisibleInContextMenu": UiPropSpec(name="shortcutVisibleInContextMenu", annotation=TypeRef(expr='bool | None'), mode=PropMode.CREATE_UPDATE, constructor_name='shortcutVisibleInContextMenu', setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "priority": UiPropSpec(name="priority", annotation=TypeRef(expr='PySide6.QtGui.QAction.Priority | None'), mode=PropMode.CREATE_UPDATE, constructor_name='priority', setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
                 "objectName": UiPropSpec(name="objectName", annotation=TypeRef(expr='QString'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.QT_PROPERTY, setter_name="setProperty", getter_kind=AccessorKind.QT_PROPERTY, getter_name="property", affects_identity=False),
+                "data": UiPropSpec(name="data", annotation=TypeRef(expr='typing.Any'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "separator": UiPropSpec(name="separator", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "shortcuts": UiPropSpec(name="shortcuts", annotation=TypeRef(expr='collections.abc.Sequence[PySide6.QtGui.QKeySequence]'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "setData": UiMethodSpec(
@@ -124,6 +127,16 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_hovered": UiEventSpec(
+                    name="on_hovered",
+                    signal_name="hovered",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_toggled": UiEventSpec(
+                    name="on_toggled",
+                    signal_name="toggled",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
                 "on_triggered": UiEventSpec(
                     name="on_triggered",
                     signal_name="triggered",
@@ -160,6 +173,10 @@ class PySide6UiLibrary:
     QT_PROPERTY_SETTER: ClassVar[str] = "setProperty"
 
     @classmethod
+    # NOTE: a trailing `kwds` parameter enables PyRolyze's tail kwds optimization.
+    # The compiler lowers matching wrappers so only actually passed arguments
+    # are forwarded into `UIElement.props`. See
+    # docs/design/Packed_Kwds_UI_Interface_Optimization.md.
     def __element(cls, *, kind: str, kwds: dict[str, Any]) -> UIElement:
         return UIElement(kind=kind, props=dict(kwds))
 
@@ -191,6 +208,8 @@ class PySide6UiLibrary:
         data: typing.Any | MissingType = MISSING,
         separator: bool | MissingType = MISSING,
         shortcuts: collections.abc.Sequence[PySide6.QtGui.QKeySequence] | MissingType = MISSING,
+        on_hovered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
@@ -218,7 +237,9 @@ class PySide6UiLibrary:
             data=data,
             separator=separator,
             shortcuts=shortcuts,
+            on_hovered=on_hovered,
+            on_toggled=on_toggled,
             on_triggered=on_triggered,
         )
 
-GENERATION = '838d675e072d719e784fa29c8a8c31fa1ca08824f0fa486530ca58fbefcf477d'
+GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
