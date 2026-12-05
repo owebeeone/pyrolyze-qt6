@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "pyrolyze-qt6"
-version = "0.0.0+backends.split"
+version = "0.1.0rc1"
 description = "Pyrolyze qt6 backend"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
