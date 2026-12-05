@@ -255,7 +255,9 @@ def test_native_grid_app_large_layout_toggle_stays_within_operation_budget(
         assert counts["update"] <= 7000
         assert counts["_create_mountable"] <= 6000
         assert counts["_replace_node_mountable"] <= 50
-        assert elapsed_s <= 6.0
+        # The operation counts above guard regressions; wall-clock only catches
+        # pathological slowness (~3 s locally, over 6 s on shared CI runners).
+        assert elapsed_s <= 15.0
     finally:
         ctx.close_app_contexts()
         host.close()

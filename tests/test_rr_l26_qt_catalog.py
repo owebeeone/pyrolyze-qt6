@@ -110,7 +110,14 @@ def test_method_backed_prop_applies(
     if kind in _NON_WIDGET_KINDS:
         # Layouts and actions mount under a host widget, which ``observe`` receives.
         element = E(kind="QWidget", props={}, children=(element,))
-    node = engine.mount(element)
+    try:
+        node = engine.mount(element)
+    except ImportError as exc:
+        # An optional Qt module whose system libraries are absent, such as
+        # QtMultimediaWidgets without libva on a headless Linux runner.
+        if "shared object" not in str(exc) and "DLL load failed" not in str(exc):
+            raise
+        pytest.skip(f"{kind} needs a system library that is not installed: {exc}")
     assert observe(node.widget) == expected
 
 
