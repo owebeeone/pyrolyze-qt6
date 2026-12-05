@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
@@ -10,7 +12,14 @@ from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication, QBoxLayout, QLayout, QWidget
 
 from pyrolyze.api import MISSING, UIElement
-from pyrolyze.backends.model import AccessorKind, MountState, UiEventSpec, UiWidgetSpec
+from pyrolyze.backends.model import (
+    AccessorKind,
+    MountState,
+    UiEventSpec,
+    UiMethodSpec,
+    UiPropSpec,
+    UiWidgetSpec,
+)
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode, MountableNodeKey
 from .box_layout import reconcile_box_layout_children
 
@@ -40,6 +49,36 @@ class _WidgetPlacement:
 
 
 class _PySide6MountableEngine(MountableEngine):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # Mountables the engine is currently writing, by id, with nesting depth.
+        self._engine_writes: dict[int, int] = {}
+
+    def is_engine_write(self, mountable: object) -> bool:
+        """Whether a signal from ``mountable`` was caused by an engine-initiated set."""
+        return id(mountable) in self._engine_writes
+
+    @contextmanager
+    def _engine_write(self, mountable: object) -> Iterator[None]:
+        key = id(mountable)
+        self._engine_writes[key] = self._engine_writes.get(key, 0) + 1
+        try:
+            yield
+        finally:
+            depth = self._engine_writes[key] - 1
+            if depth:
+                self._engine_writes[key] = depth
+            else:
+                del self._engine_writes[key]
+
+    def _apply_props(self, mountable: object, pending: list[tuple[UiPropSpec, Any]]) -> None:
+        with self._engine_write(mountable):
+            super()._apply_props(mountable, pending)
+
+    def _apply_method(self, mountable: object, method: UiMethodSpec, args: tuple[Any, ...]) -> None:
+        with self._engine_write(mountable):
+            super()._apply_method(mountable, method, args)
+
     def _apply_child_mount_states(
         self,
         parent: object,
@@ -192,7 +231,17 @@ class PySide6WidgetEngine:
             raise AttributeError(
                 f"{type(mountable).__name__} has no connectable signal {event_spec.signal_name!r}"
             )
-        signal.connect(callback)
+        engine = self._engine
+
+        def dispatch_unless_engine_write(*args: Any) -> None:
+            # A programmatic set (``text`` on a QLineEdit, say) emits the same
+            # signal as user input; only the latter reaches the author's handler.
+            # Other listeners on the signal are unaffected, unlike blockSignals.
+            if engine.is_engine_write(mountable):
+                return
+            callback(*args)
+
+        signal.connect(dispatch_unless_engine_write)
 
 
 def _capture_widget_placement(widget: object) -> _WidgetPlacement:

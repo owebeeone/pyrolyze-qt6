@@ -228,3 +228,50 @@ def test_combo_items_remount_keeps_box_layout_position(engine: PySide6WidgetEngi
         QComboBox,
         QLabel,
     ]
+
+
+# ENG-7 (Qt half): engine-initiated sets do not re-enter author handlers.
+
+
+def test_programmatic_text_update_does_not_fire_text_changed(
+    engine: PySide6WidgetEngine,
+) -> None:
+    calls: list[str] = []
+
+    def line_edit(text: str) -> E:
+        return E(kind="QLineEdit", props={"text": text, "on_textChanged": calls.append})
+
+    node = engine.mount(line_edit("a"), slot_id="L", call_site_id=1)
+    engine.update(node, line_edit("b"))
+
+    assert node.widget.text() == "b"
+    assert calls == []
+
+    # A change the engine did not make still reaches the handler.
+    node.widget.setText("typed")
+    assert calls == ["typed"]
+
+
+def test_programmatic_combo_index_update_does_not_fire_current_text_changed(
+    engine: PySide6WidgetEngine,
+) -> None:
+    calls: list[str] = []
+
+    def combo(index: int) -> E:
+        return E(
+            kind="QComboBox",
+            props={
+                "items": ["a", "b", "c"],
+                "currentIndex": index,
+                "on_currentTextChanged": calls.append,
+            },
+        )
+
+    node = engine.mount(combo(0), slot_id="C", call_site_id=1)
+    engine.update(node, combo(2))
+
+    assert node.widget.currentText() == "c"
+    assert calls == []
+
+    node.widget.setCurrentIndex(1)
+    assert calls == ["b"]
