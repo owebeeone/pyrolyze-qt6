@@ -456,10 +456,38 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         signal_name="triggered",
                         payload_policy=EventPayloadPolicy.NONE,
                     ),
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_hovered": UiEventLearning(
+                        signal_name="hovered",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
                 }
             )
         ),
         "QCalendarWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_selectionChanged": UiEventLearning(
+                        signal_name="selectionChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_activated": UiEventLearning(
+                        signal_name="activated",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_currentPageChanged": UiEventLearning(
+                        signal_name="currentPageChanged",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -646,6 +674,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QCheckBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_pressed": UiEventLearning(
+                        signal_name="pressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_released": UiEventLearning(
+                        signal_name="released",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -873,6 +921,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                     signal_name="currentTextChanged",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
                 ),
+                "on_currentIndexChanged": UiEventLearning(
+                    signal_name="currentIndexChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_activated": UiEventLearning(
+                    signal_name="activated",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_textActivated": UiEventLearning(
+                    signal_name="textActivated",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             method_learnings=frozendict(
                 {
@@ -969,6 +1029,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QCommandLinkButton": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_pressed": UiEventLearning(
+                        signal_name="pressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_released": UiEventLearning(
+                        signal_name="released",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1035,6 +1115,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDateEdit": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_dateTimeChanged": UiEventLearning(
+                        signal_name="dateTimeChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_dateChanged": UiEventLearning(
+                        signal_name="dateChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_timeChanged": UiEventLearning(
+                        signal_name="timeChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1119,6 +1219,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDateTimeEdit": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_dateTimeChanged": UiEventLearning(
+                        signal_name="dateTimeChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_dateChanged": UiEventLearning(
+                        signal_name="dateChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_timeChanged": UiEventLearning(
+                        signal_name="timeChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1551,6 +1671,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDial": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_valueChanged": UiEventLearning(
+                        signal_name="valueChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sliderMoved": UiEventLearning(
+                        signal_name="sliderMoved",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sliderPressed": UiEventLearning(
+                        signal_name="sliderPressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_sliderReleased": UiEventLearning(
+                        signal_name="sliderReleased",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1629,6 +1769,22 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDialog": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_accepted": UiEventLearning(
+                        signal_name="accepted",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_rejected": UiEventLearning(
+                        signal_name="rejected",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_finished": UiEventLearning(
+                        signal_name="finished",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1695,6 +1851,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDialogButtonBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_accepted": UiEventLearning(
+                        signal_name="accepted",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_rejected": UiEventLearning(
+                        signal_name="rejected",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_helpRequested": UiEventLearning(
+                        signal_name="helpRequested",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1761,6 +1937,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDockWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_visibilityChanged": UiEventLearning(
+                        signal_name="visibilityChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_topLevelChanged": UiEventLearning(
+                        signal_name="topLevelChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -1827,6 +2015,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QDoubleSpinBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_valueChanged": UiEventLearning(
+                        signal_name="valueChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -2109,6 +2309,30 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QFontComboBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_currentFontChanged": UiEventLearning(
+                        signal_name="currentFontChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_currentIndexChanged": UiEventLearning(
+                        signal_name="currentIndexChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_currentTextChanged": UiEventLearning(
+                        signal_name="currentTextChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_activated": UiEventLearning(
+                        signal_name="activated",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_textActivated": UiEventLearning(
+                        signal_name="textActivated",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -2445,6 +2669,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QGroupBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -3055,6 +3291,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QKeySequenceEdit": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_keySequenceChanged": UiEventLearning(
+                        signal_name="keySequenceChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -3187,6 +3435,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QLabel": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_linkActivated": UiEventLearning(
+                        signal_name="linkActivated",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_linkHovered": UiEventLearning(
+                        signal_name="linkHovered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -3329,6 +3589,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         signal_name="textChanged",
                         payload_policy=EventPayloadPolicy.FIRST_ARG,
                     ),
+                    "on_textEdited": UiEventLearning(
+                        signal_name="textEdited",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_returnPressed": UiEventLearning(
+                        signal_name="returnPressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
                 }
             ),
         ),
@@ -3411,6 +3683,22 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QListWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_currentRowChanged": UiEventLearning(
+                        signal_name="currentRowChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_currentTextChanged": UiEventLearning(
+                        signal_name="currentTextChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_itemSelectionChanged": UiEventLearning(
+                        signal_name="itemSelectionChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -3717,6 +4005,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QMenu": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_triggered": UiEventLearning(
+                        signal_name="triggered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_hovered": UiEventLearning(
+                        signal_name="hovered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_aboutToShow": UiEventLearning(
+                        signal_name="aboutToShow",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_aboutToHide": UiEventLearning(
+                        signal_name="aboutToHide",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -3783,6 +4091,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QMenuBar": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_triggered": UiEventLearning(
+                        signal_name="triggered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_hovered": UiEventLearning(
+                        signal_name="hovered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -4197,6 +4517,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QPlainTextEdit": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_textChanged": UiEventLearning(
+                        signal_name="textChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -4485,6 +4813,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QProgressBar": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_valueChanged": UiEventLearning(
+                        signal_name="valueChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -4704,6 +5040,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                         signal_name="clicked",
                         payload_policy=EventPayloadPolicy.NONE,
                     ),
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_pressed": UiEventLearning(
+                        signal_name="pressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_released": UiEventLearning(
+                        signal_name="released",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
                 }
             ),
         ),
@@ -4780,6 +5128,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QRadioButton": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_pressed": UiEventLearning(
+                        signal_name="pressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_released": UiEventLearning(
+                        signal_name="released",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -5056,6 +5424,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QScrollBar": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_valueChanged": UiEventLearning(
+                        signal_name="valueChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sliderMoved": UiEventLearning(
+                        signal_name="sliderMoved",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sliderPressed": UiEventLearning(
+                        signal_name="sliderPressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_sliderReleased": UiEventLearning(
+                        signal_name="sliderReleased",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -5200,6 +5588,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QSlider": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_valueChanged": UiEventLearning(
+                        signal_name="valueChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sliderMoved": UiEventLearning(
+                        signal_name="sliderMoved",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sliderPressed": UiEventLearning(
+                        signal_name="sliderPressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_sliderReleased": UiEventLearning(
+                        signal_name="sliderReleased",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -5278,6 +5686,18 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QSpinBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_valueChanged": UiEventLearning(
+                        signal_name="valueChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -5416,6 +5836,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QSplitter": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_splitterMoved": UiEventLearning(
+                        signal_name="splitterMoved",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -5554,6 +5982,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QStackedWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_currentChanged": UiEventLearning(
+                        signal_name="currentChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -5752,6 +6188,22 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTabBar": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_currentChanged": UiEventLearning(
+                        signal_name="currentChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_tabCloseRequested": UiEventLearning(
+                        signal_name="tabCloseRequested",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_tabBarClicked": UiEventLearning(
+                        signal_name="tabBarClicked",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setAccessibleTabName": UiMethodLearning(
@@ -5872,6 +6324,22 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTabWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_currentChanged": UiEventLearning(
+                        signal_name="currentChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_tabCloseRequested": UiEventLearning(
+                        signal_name="tabCloseRequested",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_tabBarClicked": UiEventLearning(
+                        signal_name="tabBarClicked",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6076,6 +6544,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTableWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_cellChanged": UiEventLearning(
+                        signal_name="cellChanged",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    ),
+                    "on_cellClicked": UiEventLearning(
+                        signal_name="cellClicked",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    ),
+                    "on_currentCellChanged": UiEventLearning(
+                        signal_name="currentCellChanged",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    ),
+                    "on_itemSelectionChanged": UiEventLearning(
+                        signal_name="itemSelectionChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6202,6 +6690,22 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTextBrowser": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_textChanged": UiEventLearning(
+                        signal_name="textChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_anchorClicked": UiEventLearning(
+                        signal_name="anchorClicked",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_sourceChanged": UiEventLearning(
+                        signal_name="sourceChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6280,6 +6784,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTextEdit": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_textChanged": UiEventLearning(
+                        signal_name="textChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6352,6 +6864,26 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTimeEdit": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_dateTimeChanged": UiEventLearning(
+                        signal_name="dateTimeChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_dateChanged": UiEventLearning(
+                        signal_name="dateChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_timeChanged": UiEventLearning(
+                        signal_name="timeChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_editingFinished": UiEventLearning(
+                        signal_name="editingFinished",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6436,6 +6968,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QToolBar": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_actionTriggered": UiEventLearning(
+                        signal_name="actionTriggered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6502,6 +7042,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QToolBox": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_currentChanged": UiEventLearning(
+                        signal_name="currentChanged",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6592,6 +7140,30 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QToolButton": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_clicked": UiEventLearning(
+                        signal_name="clicked",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_toggled": UiEventLearning(
+                        signal_name="toggled",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                    "on_pressed": UiEventLearning(
+                        signal_name="pressed",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_released": UiEventLearning(
+                        signal_name="released",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                    "on_triggered": UiEventLearning(
+                        signal_name="triggered",
+                        payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(
@@ -6742,6 +7314,14 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QTreeWidget": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    "on_itemSelectionChanged": UiEventLearning(
+                        signal_name="itemSelectionChanged",
+                        payload_policy=EventPayloadPolicy.NONE,
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(

@@ -858,6 +858,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentRowChanged": UiEventSpec(
+                    name="on_currentRowChanged",
+                    signal_name="currentRowChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_currentTextChanged": UiEventSpec(
+                    name="on_currentTextChanged",
+                    signal_name="currentTextChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_itemSelectionChanged": UiEventSpec(
+                    name="on_itemSelectionChanged",
+                    signal_name="itemSelectionChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -2095,6 +2110,9 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_currentRowChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QListWidget",
@@ -2220,6 +2238,9 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wrapping=wrapping,
+            on_currentRowChanged=on_currentRowChanged,
+            on_currentTextChanged=on_currentTextChanged,
+            on_itemSelectionChanged=on_itemSelectionChanged,
         )
 
     @classmethod
@@ -2586,4 +2607,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

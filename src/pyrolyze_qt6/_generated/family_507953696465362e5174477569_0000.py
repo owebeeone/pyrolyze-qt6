@@ -127,6 +127,16 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_hovered": UiEventSpec(
+                    name="on_hovered",
+                    signal_name="hovered",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_toggled": UiEventSpec(
+                    name="on_toggled",
+                    signal_name="toggled",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
                 "on_triggered": UiEventSpec(
                     name="on_triggered",
                     signal_name="triggered",
@@ -198,6 +208,8 @@ class PySide6UiLibrary:
         data: typing.Any | MissingType = MISSING,
         separator: bool | MissingType = MISSING,
         shortcuts: collections.abc.Sequence[PySide6.QtGui.QKeySequence] | MissingType = MISSING,
+        on_hovered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
@@ -225,7 +237,9 @@ class PySide6UiLibrary:
             data=data,
             separator=separator,
             shortcuts=shortcuts,
+            on_hovered=on_hovered,
+            on_toggled=on_toggled,
             on_triggered=on_triggered,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

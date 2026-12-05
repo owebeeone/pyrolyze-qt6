@@ -301,6 +301,16 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_topLevelChanged": UiEventSpec(
+                    name="on_topLevelChanged",
+                    signal_name="topLevelChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_visibilityChanged": UiEventSpec(
+                    name="on_visibilityChanged",
+                    signal_name="visibilityChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -671,6 +681,16 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_editingFinished": UiEventSpec(
+                    name="on_editingFinished",
+                    signal_name="editingFinished",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_valueChanged": UiEventSpec(
+                    name="on_valueChanged",
+                    signal_name="valueChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1526,6 +1546,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_topLevelChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_visibilityChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDockWidget",
@@ -1602,6 +1624,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_topLevelChanged=on_topLevelChanged,
+            on_visibilityChanged=on_visibilityChanged,
         )
 
     @classmethod
@@ -1697,6 +1721,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDoubleSpinBox",
@@ -1788,6 +1814,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_editingFinished=on_editingFinished,
+            on_valueChanged=on_valueChanged,
         )
 
     @classmethod
@@ -2132,4 +2160,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

@@ -560,6 +560,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_cellChanged": UiEventSpec(
+                    name="on_cellChanged",
+                    signal_name="cellChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                ),
+                "on_cellClicked": UiEventSpec(
+                    name="on_cellClicked",
+                    signal_name="cellClicked",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                ),
+                "on_currentCellChanged": UiEventSpec(
+                    name="on_currentCellChanged",
+                    signal_name="currentCellChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                ),
+                "on_itemSelectionChanged": UiEventSpec(
+                    name="on_itemSelectionChanged",
+                    signal_name="itemSelectionChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1098,6 +1118,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_anchorClicked": UiEventSpec(
+                    name="on_anchorClicked",
+                    signal_name="anchorClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_sourceChanged": UiEventSpec(
+                    name="on_sourceChanged",
+                    signal_name="sourceChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_textChanged": UiEventSpec(
+                    name="on_textChanged",
+                    signal_name="textChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1632,6 +1667,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_textChanged": UiEventSpec(
+                    name="on_textChanged",
+                    signal_name="textChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -2052,6 +2092,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_dateChanged": UiEventSpec(
+                    name="on_dateChanged",
+                    signal_name="dateChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_dateTimeChanged": UiEventSpec(
+                    name="on_dateTimeChanged",
+                    signal_name="dateTimeChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_editingFinished": UiEventSpec(
+                    name="on_editingFinished",
+                    signal_name="editingFinished",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_timeChanged": UiEventSpec(
+                    name="on_timeChanged",
+                    signal_name="timeChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -2250,6 +2310,10 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_cellChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
+        on_cellClicked: PyrolyzeHandler[..., None] | MissingType = MISSING,
+        on_currentCellChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
+        on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTableWidget",
@@ -2390,6 +2454,10 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_cellChanged=on_cellChanged,
+            on_cellClicked=on_cellClicked,
+            on_currentCellChanged=on_currentCellChanged,
+            on_itemSelectionChanged=on_itemSelectionChanged,
         )
 
     @classmethod
@@ -2515,6 +2583,9 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
+        on_anchorClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_sourceChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTextBrowser",
@@ -2636,6 +2707,9 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wordWrapMode=wordWrapMode,
+            on_anchorClicked=on_anchorClicked,
+            on_sourceChanged=on_sourceChanged,
+            on_textChanged=on_textChanged,
         )
 
     @classmethod
@@ -2755,6 +2829,7 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
+        on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTextEdit",
@@ -2870,6 +2945,7 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wordWrapMode=wordWrapMode,
+            on_textChanged=on_textChanged,
         )
 
     @classmethod
@@ -2979,6 +3055,10 @@ class PySide6UiLibrary:
         time_range_maximum: PySide6.QtCore.QTime | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_dateChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTimeEdit",
@@ -3084,6 +3164,10 @@ class PySide6UiLibrary:
             time_range_maximum=time_range_maximum,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_dateChanged=on_dateChanged,
+            on_dateTimeChanged=on_dateTimeChanged,
+            on_editingFinished=on_editingFinished,
+            on_timeChanged=on_timeChanged,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

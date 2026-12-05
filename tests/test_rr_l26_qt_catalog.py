@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 from pyrolyze.api import UIElement as E
 from pyrolyze_qt6.engine import PySide6WidgetEngine
 from pyrolyze_qt6.generated_library import PySide6UiLibrary
+from pyrolyze_qt6.unified import QtUx
 
 
 @pytest.fixture(scope="module")
@@ -117,3 +118,71 @@ def test_method_backed_prop_updates(engine: PySide6WidgetEngine) -> None:
     node = engine.mount(E(kind="QPushButton", props={"fixed_size_width": 80, "fixed_size_height": 30}))
     engine.update(node, E(kind="QPushButton", props={"fixed_size_width": 90, "fixed_size_height": 40}))
     assert (node.widget.width(), node.widget.height()) == (90, 40)
+
+
+# QT-2: the value widgets behind QtUx deliver their events.
+
+_EVENT_CASES: list[tuple[Callable[[], E], str, Callable[[Any], None], tuple[Any, ...]]] = [
+    (lambda: QtUx().toggle(text="t"), "on_toggled", lambda w: w.click(), (True,)),
+    (lambda: QtUx().toggle(text="t"), "on_clicked", lambda w: w.click(), ()),
+    (lambda: QtUx().radio_button(text="r"), "on_toggled", lambda w: w.click(), (True,)),
+    (lambda: QtUx().int_field(value=1), "on_valueChanged", lambda w: w.setValue(7), (7,)),
+    (lambda: QtUx().float_field(value=1.0), "on_valueChanged", lambda w: w.setValue(2.5), (2.5,)),
+    (lambda: QtUx().slider(value=1), "on_valueChanged", lambda w: w.setValue(30), (30,)),
+    (lambda: QtUx().text_area(text="a"), "on_textChanged", lambda w: w.setPlainText("b"), ()),
+    (lambda: QtUx().text_field(text="a"), "on_returnPressed", lambda w: w.returnPressed.emit(), ()),
+    (
+        lambda: QtUx().combo_box(items=("a", "b")),
+        "on_currentIndexChanged",
+        lambda w: w.setCurrentIndex(1),
+        (1,),
+    ),
+    (lambda: QtUx().push_button(text="p"), "on_clicked", lambda w: w.click(), ()),
+    (lambda: E(kind="QDial", props={}), "on_valueChanged", lambda w: w.setValue(5), (5,)),
+    (lambda: E(kind="QGroupBox", props={"checkable": True}), "on_toggled", lambda w: w.setChecked(False), (False,)),
+    (lambda: E(kind="QListWidget", props={}), "on_currentRowChanged", lambda w: (w.addItems(["x"]), w.setCurrentRow(0)), (0,)),
+]
+
+
+@pytest.mark.parametrize(
+    ("build", "event", "trigger", "payload"),
+    _EVENT_CASES,
+    ids=[f"{index}-{case[1]}" for index, case in enumerate(_EVENT_CASES)],
+)
+def test_value_widget_events_fire(
+    engine: PySide6WidgetEngine,
+    build: Callable[[], E],
+    event: str,
+    trigger: Callable[[Any], None],
+    payload: tuple[Any, ...],
+) -> None:
+    calls: list[tuple[Any, ...]] = []
+    element = build()
+    element = E(kind=element.kind, props={**element.props, event: lambda *args: calls.append(args)})
+    node = engine.mount(element)
+    trigger(node.widget)
+    assert calls == [payload]
+
+
+def test_tab_stack_current_changed_fires(engine: PySide6WidgetEngine) -> None:
+    calls: list[tuple[Any, ...]] = []
+    node = engine.mount(E(kind="QTabWidget", props={"on_currentChanged": lambda *args: calls.append(args)}))
+    from PySide6.QtWidgets import QWidget
+
+    node.widget.addTab(QWidget(), "a")
+    node.widget.addTab(QWidget(), "b")
+    node.widget.setCurrentIndex(1)
+    assert calls[-1] == (1,)
+
+
+def test_engine_value_writes_do_not_fire_value_events(engine: PySide6WidgetEngine) -> None:
+    calls: list[tuple[Any, ...]] = []
+
+    def toggle(checked: bool) -> E:
+        return E(kind="QCheckBox", props={"checked": checked, "on_toggled": lambda *args: calls.append(args)})
+
+    node = engine.mount(toggle(False))
+    engine.update(node, toggle(True))
+    assert node.widget.isChecked() and calls == []
+    node.widget.click()
+    assert calls == [(False,)]

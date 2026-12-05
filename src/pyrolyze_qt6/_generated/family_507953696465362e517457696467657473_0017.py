@@ -454,6 +454,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_itemSelectionChanged": UiEventSpec(
+                    name="on_itemSelectionChanged",
+                    signal_name="itemSelectionChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1544,6 +1549,7 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTreeWidget",
@@ -1670,6 +1676,7 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_itemSelectionChanged=on_itemSelectionChanged,
         )
 
     @classmethod
@@ -2162,4 +2169,4 @@ class PySide6UiLibrary:
             shortcuts=shortcuts,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

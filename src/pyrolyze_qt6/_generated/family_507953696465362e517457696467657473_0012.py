@@ -327,6 +327,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_sliderMoved": UiEventSpec(
+                    name="on_sliderMoved",
+                    signal_name="sliderMoved",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_sliderPressed": UiEventSpec(
+                    name="on_sliderPressed",
+                    signal_name="sliderPressed",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_sliderReleased": UiEventSpec(
+                    name="on_sliderReleased",
+                    signal_name="sliderReleased",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_valueChanged": UiEventSpec(
+                    name="on_valueChanged",
+                    signal_name="valueChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -923,6 +943,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_sliderMoved": UiEventSpec(
+                    name="on_sliderMoved",
+                    signal_name="sliderMoved",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_sliderPressed": UiEventSpec(
+                    name="on_sliderPressed",
+                    signal_name="sliderPressed",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_sliderReleased": UiEventSpec(
+                    name="on_sliderReleased",
+                    signal_name="sliderReleased",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_valueChanged": UiEventSpec(
+                    name="on_valueChanged",
+                    signal_name="valueChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1263,6 +1303,16 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_editingFinished": UiEventSpec(
+                    name="on_editingFinished",
+                    signal_name="editingFinished",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_valueChanged": UiEventSpec(
+                    name="on_valueChanged",
+                    signal_name="valueChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1404,6 +1454,10 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_sliderMoved: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QScrollBar",
@@ -1489,6 +1543,10 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_sliderMoved=on_sliderMoved,
+            on_sliderPressed=on_sliderPressed,
+            on_sliderReleased=on_sliderReleased,
+            on_valueChanged=on_valueChanged,
         )
 
     @classmethod
@@ -1723,6 +1781,10 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_sliderMoved: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QSlider",
@@ -1809,6 +1871,10 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_sliderMoved=on_sliderMoved,
+            on_sliderPressed=on_sliderPressed,
+            on_sliderReleased=on_sliderReleased,
+            on_valueChanged=on_valueChanged,
         )
 
     @classmethod
@@ -1904,6 +1970,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QSpinBox",
@@ -1995,6 +2063,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_editingFinished=on_editingFinished,
+            on_valueChanged=on_valueChanged,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

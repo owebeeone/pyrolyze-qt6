@@ -728,6 +728,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentChanged": UiEventSpec(
+                    name="on_currentChanged",
+                    signal_name="currentChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_tabBarClicked": UiEventSpec(
+                    name="on_tabBarClicked",
+                    signal_name="tabBarClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_tabCloseRequested": UiEventSpec(
+                    name="on_tabCloseRequested",
+                    signal_name="tabCloseRequested",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1105,6 +1120,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentChanged": UiEventSpec(
+                    name="on_currentChanged",
+                    signal_name="currentChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_tabBarClicked": UiEventSpec(
+                    name="on_tabBarClicked",
+                    signal_name="tabBarClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_tabCloseRequested": UiEventSpec(
+                    name="on_tabCloseRequested",
+                    signal_name="tabCloseRequested",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1913,6 +1943,9 @@ class PySide6UiLibrary:
         tab_whats_this_text: str | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabBarClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabCloseRequested: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTabBar",
@@ -2015,6 +2048,9 @@ class PySide6UiLibrary:
             tab_whats_this_text=tab_whats_this_text,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_currentChanged=on_currentChanged,
+            on_tabBarClicked=on_tabBarClicked,
+            on_tabCloseRequested=on_tabCloseRequested,
         )
 
     @classmethod
@@ -2112,6 +2148,9 @@ class PySide6UiLibrary:
         tab_whats_this_text: str | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabBarClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabCloseRequested: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTabWidget",
@@ -2205,6 +2244,9 @@ class PySide6UiLibrary:
             tab_whats_this_text=tab_whats_this_text,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_currentChanged=on_currentChanged,
+            on_tabBarClicked=on_tabBarClicked,
+            on_tabCloseRequested=on_tabCloseRequested,
         )
 
     @classmethod
@@ -2455,4 +2497,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

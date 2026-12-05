@@ -609,6 +609,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_aboutToHide": UiEventSpec(
+                    name="on_aboutToHide",
+                    signal_name="aboutToHide",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_aboutToShow": UiEventSpec(
+                    name="on_aboutToShow",
+                    signal_name="aboutToShow",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_hovered": UiEventSpec(
+                    name="on_hovered",
+                    signal_name="hovered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_triggered": UiEventSpec(
+                    name="on_triggered",
+                    signal_name="triggered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -890,6 +910,16 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_hovered": UiEventSpec(
+                    name="on_hovered",
+                    signal_name="hovered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_triggered": UiEventSpec(
+                    name="on_triggered",
+                    signal_name="triggered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1565,6 +1595,10 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_aboutToHide: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_aboutToShow: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_hovered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_triggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QMenu",
@@ -1640,6 +1674,10 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_aboutToHide=on_aboutToHide,
+            on_aboutToShow=on_aboutToShow,
+            on_hovered=on_hovered,
+            on_triggered=on_triggered,
         )
 
     @classmethod
@@ -1716,6 +1754,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_hovered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_triggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QMenuBar",
@@ -1788,6 +1828,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_hovered=on_hovered,
+            on_triggered=on_triggered,
         )
 
     @classmethod
@@ -1978,4 +2020,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

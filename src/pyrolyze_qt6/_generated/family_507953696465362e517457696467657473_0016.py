@@ -304,6 +304,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_actionTriggered": UiEventSpec(
+                    name="on_actionTriggered",
+                    signal_name="actionTriggered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -645,6 +650,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentChanged": UiEventSpec(
+                    name="on_currentChanged",
+                    signal_name="currentChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -941,6 +951,31 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_clicked": UiEventSpec(
+                    name="on_clicked",
+                    signal_name="clicked",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_pressed": UiEventSpec(
+                    name="on_pressed",
+                    signal_name="pressed",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_released": UiEventSpec(
+                    name="on_released",
+                    signal_name="released",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_toggled": UiEventSpec(
+                    name="on_toggled",
+                    signal_name="toggled",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_triggered": UiEventSpec(
+                    name="on_triggered",
+                    signal_name="triggered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1547,6 +1582,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_actionTriggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QToolBar",
@@ -1625,6 +1661,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_actionTriggered=on_actionTriggered,
         )
 
     @classmethod
@@ -1715,6 +1752,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QToolBox",
@@ -1801,6 +1839,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_currentChanged=on_currentChanged,
         )
 
     @classmethod
@@ -1890,6 +1929,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_clicked: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_triggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QToolButton",
@@ -1975,6 +2019,11 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_clicked=on_clicked,
+            on_pressed=on_pressed,
+            on_released=on_released,
+            on_toggled=on_toggled,
+            on_triggered=on_triggered,
         )
 
     @classmethod
@@ -2221,4 +2270,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

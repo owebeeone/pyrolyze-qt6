@@ -427,6 +427,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_dateChanged": UiEventSpec(
+                    name="on_dateChanged",
+                    signal_name="dateChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_dateTimeChanged": UiEventSpec(
+                    name="on_dateTimeChanged",
+                    signal_name="dateTimeChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_editingFinished": UiEventSpec(
+                    name="on_editingFinished",
+                    signal_name="editingFinished",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_timeChanged": UiEventSpec(
+                    name="on_timeChanged",
+                    signal_name="timeChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -749,6 +769,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_sliderMoved": UiEventSpec(
+                    name="on_sliderMoved",
+                    signal_name="sliderMoved",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_sliderPressed": UiEventSpec(
+                    name="on_sliderPressed",
+                    signal_name="sliderPressed",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_sliderReleased": UiEventSpec(
+                    name="on_sliderReleased",
+                    signal_name="sliderReleased",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_valueChanged": UiEventSpec(
+                    name="on_valueChanged",
+                    signal_name="valueChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1042,6 +1082,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_accepted": UiEventSpec(
+                    name="on_accepted",
+                    signal_name="accepted",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_finished": UiEventSpec(
+                    name="on_finished",
+                    signal_name="finished",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_rejected": UiEventSpec(
+                    name="on_rejected",
+                    signal_name="rejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1327,6 +1382,26 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_accepted": UiEventSpec(
+                    name="on_accepted",
+                    signal_name="accepted",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_clicked": UiEventSpec(
+                    name="on_clicked",
+                    signal_name="clicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_helpRequested": UiEventSpec(
+                    name="on_helpRequested",
+                    signal_name="helpRequested",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_rejected": UiEventSpec(
+                    name="on_rejected",
+                    signal_name="rejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1495,6 +1570,10 @@ class PySide6UiLibrary:
         time_range_maximum: PySide6.QtCore.QTime | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_dateChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDateTimeEdit",
@@ -1607,6 +1686,10 @@ class PySide6UiLibrary:
             time_range_maximum=time_range_maximum,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_dateChanged=on_dateChanged,
+            on_dateTimeChanged=on_dateTimeChanged,
+            on_editingFinished=on_editingFinished,
+            on_timeChanged=on_timeChanged,
         )
 
     @classmethod
@@ -1699,6 +1782,10 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_sliderMoved: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDial",
@@ -1787,6 +1874,10 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_sliderMoved=on_sliderMoved,
+            on_sliderPressed=on_sliderPressed,
+            on_sliderReleased=on_sliderReleased,
+            on_valueChanged=on_valueChanged,
         )
 
     @classmethod
@@ -1865,6 +1956,9 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDialog",
@@ -1939,6 +2033,9 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_accepted=on_accepted,
+            on_finished=on_finished,
+            on_rejected=on_rejected,
         )
 
     @classmethod
@@ -2017,6 +2114,10 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_clicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_helpRequested: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDialogButtonBox",
@@ -2091,6 +2192,10 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_accepted=on_accepted,
+            on_clicked=on_clicked,
+            on_helpRequested=on_helpRequested,
+            on_rejected=on_rejected,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

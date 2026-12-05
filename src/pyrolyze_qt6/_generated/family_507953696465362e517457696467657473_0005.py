@@ -704,6 +704,31 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_activated": UiEventSpec(
+                    name="on_activated",
+                    signal_name="activated",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_currentFontChanged": UiEventSpec(
+                    name="on_currentFontChanged",
+                    signal_name="currentFontChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_currentIndexChanged": UiEventSpec(
+                    name="on_currentIndexChanged",
+                    signal_name="currentIndexChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_currentTextChanged": UiEventSpec(
+                    name="on_currentTextChanged",
+                    signal_name="currentTextChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_textActivated": UiEventSpec(
+                    name="on_textActivated",
+                    signal_name="textActivated",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1606,6 +1631,11 @@ class PySide6UiLibrary:
         view: PySide6.QtWidgets.QAbstractItemView | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_activated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_currentFontChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_currentIndexChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_textActivated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QFontComboBox",
@@ -1708,6 +1738,11 @@ class PySide6UiLibrary:
             view=view,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_activated=on_activated,
+            on_currentFontChanged=on_currentFontChanged,
+            on_currentIndexChanged=on_currentIndexChanged,
+            on_currentTextChanged=on_currentTextChanged,
+            on_textActivated=on_textActivated,
         )
 
     @classmethod
@@ -2028,4 +2063,4 @@ class PySide6UiLibrary:
             windowState=windowState,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'

@@ -619,6 +619,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_splitterMoved": UiEventSpec(
+                    name="on_splitterMoved",
+                    signal_name="splitterMoved",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1196,6 +1201,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentChanged": UiEventSpec(
+                    name="on_currentChanged",
+                    signal_name="currentChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1499,6 +1509,7 @@ class PySide6UiLibrary:
         stretch_factor_stretch: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_splitterMoved: PyrolyzeHandler[..., None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QSplitter",
@@ -1582,6 +1593,7 @@ class PySide6UiLibrary:
             stretch_factor_stretch=stretch_factor_stretch,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_splitterMoved=on_splitterMoved,
         )
 
     @classmethod
@@ -1811,6 +1823,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QStackedWidget",
@@ -1888,6 +1901,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_currentChanged=on_currentChanged,
         )
 
-GENERATION = 'a8c6e7f91b34fc3aaa744b760cb8f1fa0d11838fa720421905269a671ae1646a'
+GENERATION = 'e71c6d20de72c20f8bf13ffea665bba234188c5fa4ac6dc524cdb11db0eba402'
