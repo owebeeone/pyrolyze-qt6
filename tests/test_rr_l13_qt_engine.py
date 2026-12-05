@@ -10,8 +10,17 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QVBoxLayout
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFormLayout,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QVBoxLayout,
+)
 
+from pyrolyze.api import MountDirective, MountSelector
 from pyrolyze.api import UIElement as E
 from pyrolyze_qt6.engine import PySide6WidgetEngine
 from pyrolyze_qt6.generated_library import PySide6UiLibrary
@@ -100,3 +109,122 @@ def test_dynamic_menu_actions_do_not_leak(engine: PySide6WidgetEngine) -> None:
     assert len(created) == 150
     assert sum(shiboken6.isValid(action) for action in created) == 0
     assert node.widget.actions() == []
+
+
+# QT-4: remounts inside grid and form layouts.
+
+
+def _grid_page(items: list[str]) -> E:
+    label = MountSelector.named("widget")(row=0, column=0, rowSpan=1, columnSpan=1)
+    cell = MountSelector.named("widget")(row=0, column=1, rowSpan=1, columnSpan=1)
+    return E(
+        kind="QWidget",
+        props={},
+        children=(
+            E(
+                kind="QGridLayout",
+                props={},
+                call_site_id=2,
+                children=(
+                    MountDirective(
+                        selectors=(label,),
+                        children=(E(kind="QLabel", props={"text": "label"}, call_site_id=4),),
+                    ),
+                    MountDirective(
+                        selectors=(cell,),
+                        children=(E(kind="QComboBox", props={"items": items}, call_site_id=5),),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def _form_page(items: list[str]) -> E:
+    field = MountSelector.named("widget")(row=0, role=QFormLayout.ItemRole.FieldRole)
+    label = MountSelector.named("widget")(row=0, role=QFormLayout.ItemRole.LabelRole)
+    return E(
+        kind="QWidget",
+        props={},
+        children=(
+            E(
+                kind="QFormLayout",
+                props={},
+                call_site_id=2,
+                children=(
+                    MountDirective(
+                        selectors=(label,),
+                        children=(E(kind="QLabel", props={"text": "label"}, call_site_id=4),),
+                    ),
+                    MountDirective(
+                        selectors=(field,),
+                        children=(E(kind="QComboBox", props={"items": items}, call_site_id=5),),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def _combo_items(combo: QComboBox) -> list[str]:
+    return [combo.itemText(index) for index in range(combo.count())]
+
+
+def test_combo_items_remount_in_grid_cell(engine: PySide6WidgetEngine) -> None:
+    node = engine.mount(_grid_page(["a", "b"]), slot_id="G", call_site_id=1)
+    engine.update(node, _grid_page(["x", "y", "z"]))
+    _flush()
+
+    layout = node.widget.layout()
+    assert isinstance(layout, QGridLayout)
+    combo = layout.itemAtPosition(0, 1).widget()
+    assert isinstance(combo, QComboBox)
+    assert _combo_items(combo) == ["x", "y", "z"]
+    assert len(node.widget.findChildren(QComboBox)) == 1
+
+
+def test_combo_items_remount_in_form_cell(engine: PySide6WidgetEngine) -> None:
+    node = engine.mount(_form_page(["a", "b"]), slot_id="F", call_site_id=1)
+    engine.update(node, _form_page(["x", "y", "z"]))
+    _flush()
+
+    layout = node.widget.layout()
+    assert isinstance(layout, QFormLayout)
+    combo = layout.itemAt(0, QFormLayout.ItemRole.FieldRole).widget()
+    assert isinstance(combo, QComboBox)
+    assert _combo_items(combo) == ["x", "y", "z"]
+    assert len(node.widget.findChildren(QComboBox)) == 1
+
+
+def test_combo_items_remount_keeps_box_layout_position(engine: PySide6WidgetEngine) -> None:
+    def page(items: list[str]) -> E:
+        return E(
+            kind="QWidget",
+            props={},
+            children=(
+                E(
+                    kind="QVBoxLayout",
+                    props={},
+                    call_site_id=2,
+                    children=(
+                        E(kind="QLabel", props={"text": "first"}, call_site_id=4),
+                        E(kind="QComboBox", props={"items": items}, call_site_id=5),
+                        E(kind="QLabel", props={"text": "last"}, call_site_id=6),
+                    ),
+                ),
+            ),
+        )
+
+    node = engine.mount(page(["a"]), slot_id="B", call_site_id=1)
+    engine.update(node, page(["x", "y"]))
+    _flush()
+
+    layout = node.widget.layout()
+    combo = layout.itemAt(1).widget()
+    assert isinstance(combo, QComboBox)
+    assert _combo_items(combo) == ["x", "y"]
+    assert [layout.itemAt(index).widget().__class__ for index in range(3)] == [
+        QLabel,
+        QComboBox,
+        QLabel,
+    ]

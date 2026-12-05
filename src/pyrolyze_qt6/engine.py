@@ -218,8 +218,11 @@ def _restore_widget_placement(widget: object, placement: object | None) -> None:
         return
     if widget.parentWidget() is not None:
         return
-    if placement.layout is not None and placement.index is not None:
-        placement.layout.insertWidget(placement.index, widget)
+    if placement.layout is not None:
+        # Only box layouts can insert at an index. Grid, form and other layouts
+        # place by cell, which the parent's mount-state pass restores.
+        if isinstance(placement.layout, QBoxLayout) and placement.index is not None:
+            placement.layout.insertWidget(placement.index, widget)
         return
     if placement.parent_widget is not None:
         widget.setParent(placement.parent_widget)
