@@ -568,6 +568,113 @@ def test_mount_root_close_in_nested_loop_after_second_flush_retires_after_outer_
     assert root.widget is None
 
 
+WIDGET_LIFECYCLE_SOURCE = """
+#@pyrolyze
+from PySide6.QtWidgets import QBoxLayout
+
+from pyrolyze.api import pyrolyze, use_state
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+_set_shown = None
+
+
+@pyrolyze
+def widget_lifecycle(log) -> None:
+    shown, set_shown = use_state(False)
+    global _set_shown
+    _set_shown = set_shown
+
+    # Fresh closures each render, so the handlers are slot-wrapped and the
+    # widgets always hold the latest one.
+    def record(name):
+        return lambda widget: log.append((name, widget.objectName(), shown))
+
+    with Qt.CQMainWindow(
+        windowTitle="Widget Lifecycle",
+        objectName="window",
+        on_mount=record("mount"),
+        on_unmount=record("unmount"),
+    ):
+        with Qt.CQWidget(objectName="central_widget"):
+            with Qt.CQBoxLayout(QBoxLayout.Direction.TopToBottom):
+                if shown:
+                    Qt.CQLabel(
+                        "child",
+                        objectName="child_label",
+                        on_mount=record("mount"),
+                        on_unmount=record("unmount"),
+                    )
+"""
+
+
+def _load_widget_lifecycle_component():
+    namespace = load_transformed_namespace(
+        WIDGET_LIFECYCLE_SOURCE,
+        module_name="tests.native_widget_lifecycle",
+        filename="/virtual/tests/native_widget_lifecycle.py",
+    )
+    return namespace["widget_lifecycle"], namespace
+
+
+def test_mount_root_calls_on_mount_and_on_unmount_of_an_added_then_removed_child() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    component, namespace = _load_widget_lifecycle_component()
+    log: list[tuple[str, str, bool]] = []
+    root = mount_root(component, log)
+    try:
+        assert log == [("mount", "window", False)]
+
+        namespace["_set_shown"](True)
+        _pump_events()
+        assert log[1:] == [("mount", "child_label", True)]
+
+        namespace["_set_shown"](False)
+        _pump_events()
+        # The removing render committed before the engine disposed the label;
+        # its latest on_unmount (from the render that showed it) still runs.
+        assert log[2:] == [("unmount", "child_label", True)]
+    finally:
+        root.close()
+
+
+def test_mount_root_close_calls_on_unmount_parent_first_with_live_widgets() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    component, namespace = _load_widget_lifecycle_component()
+    log: list[tuple[str, str, bool]] = []
+    root = mount_root(component, log)
+    namespace["_set_shown"](True)
+    _pump_events()
+    del log[:]
+
+    # The recorder reads objectName(), which raises on a deleted widget.
+    root.close()
+
+    assert log == [("unmount", "window", True), ("unmount", "child_label", True)]
+    assert root.widget is None
+
+
+def test_mount_root_close_raises_an_on_unmount_error_after_closing_the_host() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    class _FailingUnmountLog(list):
+        def append(self, item) -> None:
+            if item[0] == "unmount":
+                raise RuntimeError("unmount failed")
+            super().append(item)
+
+    component, _namespace = _load_widget_lifecycle_component()
+    root = mount_root(component, _FailingUnmountLog())
+
+    with pytest.raises(RuntimeError, match="unmount failed"):
+        root.close()
+
+    assert root.closed is True
+    assert root.widget is None
+    assert root.host.root_node is None
+
+
 def test_ui_poster_runs_worker_posts_on_gui_thread_in_posting_order() -> None:
     from pyrolyze_qt6.native_host import QtUiPoster
 

@@ -39,12 +39,23 @@ class NativePySide6Host:
         return self.app.exec()
 
     def close(self) -> None:
+        """Unmount the mounted tree, then close the root window if shown.
+
+        ``on_unmount`` handlers run, parent first, while their widgets still
+        exist. Handler errors are raised after the window is closed.
+        """
         widget = self.root_widget
-        if self._shown and widget is not None and isValid(widget):
-            widget.close()
+        root_node = self.root_node
+        shown = self._shown
         self.root_node = None
         self.root_widget = None
         self._shown = False
+        try:
+            if root_node is not None:
+                self.engine.unmount(root_node)
+        finally:
+            if shown and widget is not None and isValid(widget):
+                widget.close()
 
 
 def create_host() -> NativePySide6Host:

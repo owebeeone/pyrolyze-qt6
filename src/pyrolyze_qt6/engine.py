@@ -163,6 +163,12 @@ class PySide6WidgetEngine:
         self._sync_widget_node(node, mounted)
         return node
 
+    def unmount(self, node: MountedWidgetNode) -> None:
+        """Run the subtree's ``on_unmount`` handlers, then dispose its widgets."""
+        if node._mountable_node is None:
+            raise ValueError("MountedWidgetNode is missing its underlying mountable node")
+        self._engine.unmount(node._mountable_node)
+
     def _ensure_app(self) -> QApplication:
         return QApplication.instance() or QApplication([])
 
