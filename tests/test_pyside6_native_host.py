@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import logging
 import os
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -9,11 +13,11 @@ import pytest
 pytest.importorskip("PySide6.QtCore")
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import QLabel, QMainWindow, QPushButton, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QPushButton, QWidget
 
 from pyrolyze.compiler import load_transformed_namespace
-from pyrolyze.runtime import RenderContext, dirtyof
+from pyrolyze.runtime import ExternalStoreRef
 
 
 SOURCE = """
@@ -183,27 +187,10 @@ def _load_conditional_nested_layout_component():
 
 
 def test_native_pyside6_host_mounts_and_rerenders_generated_component_tree() -> None:
-    from pyrolyze_qt6.native_host import create_host, reconcile_window_content
+    from pyrolyze_qt6.native_host import mount_root
 
-    component = _load_component()
-    host = create_host()
-    ctx = RenderContext()
-
-    def reconcile_host() -> None:
-        reconcile_window_content(host, ctx.committed_ui())
-
-    def post_flush(callback):
-        QTimer.singleShot(
-            0,
-            lambda: (
-                callback(),
-                reconcile_host(),
-            ),
-        )
-
-    ctx.set_flush_poster(post_flush)
-    ctx.mount(lambda: component._pyrolyze_meta._func(ctx, dirtyof()))
-    reconcile_host()
+    root = mount_root(_load_component())
+    host = root.host
 
     assert isinstance(host.root_widget, QMainWindow)
     label = host.root_widget.findChild(QLabel, "count_label")
@@ -220,32 +207,14 @@ def test_native_pyside6_host_mounts_and_rerenders_generated_component_tree() -> 
     assert label is not None
     assert label.text() == "Count: 1"
 
-    ctx.close_app_contexts()
-    host.close()
+    root.close()
 
 
 def test_native_pyside6_host_mounts_explicit_selector_tree_end_to_end() -> None:
-    from pyrolyze_qt6.native_host import create_host, reconcile_window_content
+    from pyrolyze_qt6.native_host import mount_root
 
-    component = _load_explicit_mount_component()
-    host = create_host()
-    ctx = RenderContext()
-
-    def reconcile_host() -> None:
-        reconcile_window_content(host, ctx.committed_ui())
-
-    def post_flush(callback):
-        QTimer.singleShot(
-            0,
-            lambda: (
-                callback(),
-                reconcile_host(),
-            ),
-        )
-
-    ctx.set_flush_poster(post_flush)
-    ctx.mount(lambda: component._pyrolyze_meta._func(ctx, dirtyof()))
-    reconcile_host()
+    root = mount_root(_load_explicit_mount_component())
+    host = root.host
 
     assert isinstance(host.root_widget, QMainWindow)
     host.show()
@@ -278,32 +247,14 @@ def test_native_pyside6_host_mounts_explicit_selector_tree_end_to_end() -> None:
     assert isinstance(corner_button, QPushButton)
     assert corner_button.text() == "Corner 1"
 
-    ctx.close_app_contexts()
-    host.close()
+    root.close()
 
 
 def test_native_pyside6_conditional_sibling_toggle_keeps_stable_row_order() -> None:
-    from pyrolyze_qt6.native_host import create_host, reconcile_window_content
+    from pyrolyze_qt6.native_host import mount_root
 
-    component = _load_conditional_layout_component()
-    host = create_host()
-    ctx = RenderContext()
-
-    def reconcile_host() -> None:
-        reconcile_window_content(host, ctx.committed_ui())
-
-    def post_flush(callback):
-        QTimer.singleShot(
-            0,
-            lambda: (
-                callback(),
-                reconcile_host(),
-            ),
-        )
-
-    ctx.set_flush_poster(post_flush)
-    ctx.mount(lambda: component._pyrolyze_meta._func(ctx, dirtyof()))
-    reconcile_host()
+    root = mount_root(_load_conditional_layout_component())
+    host = root.host
 
     assert isinstance(host.root_widget, QMainWindow)
     host.show()
@@ -349,32 +300,14 @@ def test_native_pyside6_conditional_sibling_toggle_keeps_stable_row_order() -> N
     assert layout.indexOf(count_row_host) == 1
     assert layout.indexOf(bottom_label) == 2
 
-    ctx.close_app_contexts()
-    host.close()
+    root.close()
 
 
 def test_native_pyside6_conditional_nested_layout_toggle_keeps_row_above_trailing_label() -> None:
-    from pyrolyze_qt6.native_host import create_host, reconcile_window_content
+    from pyrolyze_qt6.native_host import mount_root
 
-    component = _load_conditional_nested_layout_component()
-    host = create_host()
-    ctx = RenderContext()
-
-    def reconcile_host() -> None:
-        reconcile_window_content(host, ctx.committed_ui())
-
-    def post_flush(callback):
-        QTimer.singleShot(
-            0,
-            lambda: (
-                callback(),
-                reconcile_host(),
-            ),
-        )
-
-    ctx.set_flush_poster(post_flush)
-    ctx.mount(lambda: component._pyrolyze_meta._func(ctx, dirtyof()))
-    reconcile_host()
+    root = mount_root(_load_conditional_nested_layout_component())
+    host = root.host
 
     assert isinstance(host.root_widget, QMainWindow)
     host.show()
@@ -407,5 +340,193 @@ def test_native_pyside6_conditional_nested_layout_toggle_keeps_row_above_trailin
 
     assert row_global_y < bottom_global_y
 
-    ctx.close_app_contexts()
-    host.close()
+    root.close()
+
+
+STORE_LABEL_SOURCE = """
+#@pyrolyze
+from PySide6.QtWidgets import QBoxLayout
+
+from pyrolyze.api import pyrolyze, use_grip
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+
+@pyrolyze
+def store_label(store) -> None:
+    value = use_grip(store)
+
+    with Qt.CQMainWindow(windowTitle="Store Label"):
+        with Qt.CQWidget(objectName="central_widget"):
+            with Qt.CQBoxLayout(QBoxLayout.Direction.TopToBottom):
+                Qt.CQLabel(f"Value: {value}", objectName="value_label")
+"""
+
+
+@dataclass(slots=True)
+class _ThreadedStore:
+    """An external store whose value can change on any thread."""
+
+    value: int = 0
+    get_threads: list[int] = field(default_factory=list)
+    listeners: list[Callable[[], None]] = field(default_factory=list)
+
+    def ref(self) -> ExternalStoreRef[int]:
+        return ExternalStoreRef(identity=self, subscribe=self.subscribe, get=self.get)
+
+    def get(self) -> int:
+        self.get_threads.append(threading.get_ident())
+        return self.value
+
+    def subscribe(self, listener: Callable[[], None]) -> Callable[[], None]:
+        self.listeners.append(listener)
+
+        def unsubscribe() -> None:
+            if listener in self.listeners:
+                self.listeners.remove(listener)
+
+        return unsubscribe
+
+    def set(self, value: int) -> None:
+        self.value = value
+        for listener in list(self.listeners):
+            listener()
+
+
+def _load_store_label_component():
+    namespace = load_transformed_namespace(
+        STORE_LABEL_SOURCE,
+        module_name="tests.native_store_label",
+        filename="/virtual/tests/native_store_label.py",
+    )
+    return namespace["store_label"]
+
+
+def _run_on_worker(target: Callable[[], None]) -> None:
+    worker = threading.Thread(target=target)
+    worker.start()
+    worker.join()
+
+
+def _pump_events(steps: int = 20) -> None:
+    app = QApplication.instance()
+    assert app is not None
+    for _ in range(steps):
+        app.processEvents()
+
+
+def _value_label_text(root) -> str:
+    label = root.widget.findChild(QLabel, "value_label")
+    assert label is not None
+    return label.text()
+
+
+def test_mount_root_rerenders_on_gui_thread_when_store_notifies_from_worker() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    store = _ThreadedStore()
+    root = mount_root(_load_store_label_component(), store.ref())
+    try:
+        assert isinstance(root.widget, QMainWindow)
+        assert _value_label_text(root) == "Value: 0"
+
+        _run_on_worker(lambda: store.set(7))
+        _pump_events()
+
+        assert _value_label_text(root) == "Value: 7"
+        assert set(store.get_threads) == {threading.get_ident()}
+    finally:
+        root.close()
+
+
+def test_mount_root_close_stops_delivery() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    store = _ThreadedStore()
+    root = mount_root(_load_store_label_component(), store.ref())
+    root.close()
+    reads_at_close = len(store.get_threads)
+
+    _run_on_worker(lambda: store.set(3))
+    _pump_events()
+
+    assert len(store.get_threads) == reads_at_close
+
+
+def test_ui_poster_runs_worker_posts_on_gui_thread_in_posting_order() -> None:
+    from pyrolyze_qt6.native_host import QtUiPoster
+
+    delivered: list[tuple[int, int]] = []
+
+    def post_all() -> None:
+        poster = QtUiPoster.instance()
+        for index in range(50):
+            poster.post(lambda index=index: delivered.append((index, threading.get_ident())))
+
+    _run_on_worker(post_all)
+    _pump_events()
+
+    assert [index for index, _thread in delivered] == list(range(50))
+    assert {thread for _index, thread in delivered} == {threading.get_ident()}
+
+
+def test_ui_poster_logs_and_drops_a_raising_callback(caplog: pytest.LogCaptureFixture) -> None:
+    from pyrolyze_qt6.native_host import QtUiPoster
+
+    delivered: list[str] = []
+
+    def fail() -> None:
+        raise RuntimeError("callback failed")
+
+    poster = QtUiPoster.instance()
+    with caplog.at_level(logging.ERROR):
+        poster.post(fail)
+        poster.post(lambda: delivered.append("after"))
+        _pump_events()
+
+    assert delivered == ["after"]
+    assert any(record.exc_info and "callback failed" in str(record.exc_info[1]) for record in caplog.records)
+
+
+def test_ui_poster_instance_is_shared() -> None:
+    from pyrolyze_qt6.native_host import QtUiPoster
+
+    assert QtUiPoster.instance() is QtUiPoster.instance()
+
+
+def test_ui_poster_instance_raises_without_qapplication(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pyrolyze_qt6 import native_host
+
+    class _NoApplication:
+        @staticmethod
+        def instance() -> None:
+            return None
+
+    monkeypatch.setattr(native_host, "QApplication", _NoApplication)
+    monkeypatch.setattr(native_host.QtUiPoster, "_shared", None)
+
+    with pytest.raises(RuntimeError):
+        native_host.QtUiPoster.instance()
+
+
+def test_on_ui_thread_is_true_on_gui_thread_and_false_on_worker() -> None:
+    from pyrolyze_qt6.native_host import on_ui_thread
+
+    seen_on_worker: list[bool] = []
+
+    assert on_ui_thread() is True
+    _run_on_worker(lambda: seen_on_worker.append(on_ui_thread()))
+    assert seen_on_worker == [False]
+
+
+def test_closing_one_root_does_not_stop_other_posts() -> None:
+    from pyrolyze_qt6.native_host import QtUiPoster, mount_root
+
+    store = _ThreadedStore()
+    root = mount_root(_load_store_label_component(), store.ref())
+    root.close()
+    delivered: list[str] = []
+
+    _run_on_worker(lambda: QtUiPoster.instance().post(lambda: delivered.append("posted")))
+    _pump_events()
+
+    assert delivered == ["posted"]

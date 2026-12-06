@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import logging
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Any, ClassVar, Sequence
 
+from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 from shiboken6 import isValid
 
 from pyrolyze.api import UIElement
+from pyrolyze.runtime import RenderContext, dirtyof
 from pyrolyze_qt6.engine import MountedWidgetNode, PySide6WidgetEngine
 from pyrolyze_qt6.generated_library import PySide6UiLibrary
 
@@ -88,4 +93,127 @@ def _show_attached_window_chrome(widget: QWidget) -> None:
         menu_bar.show()
 
 
-__all__ = ["NativePySide6Host", "create_host", "reconcile_window_content"]
+_LOGGER = logging.getLogger(__name__)
+
+
+def on_ui_thread() -> bool:
+    """Return True when called on the ``QApplication`` (GUI) thread."""
+    app = QApplication.instance()
+    return app is not None and QThread.currentThread() is app.thread()
+
+
+class QtUiPoster(QObject):
+    """Runs callbacks on the GUI thread, whichever thread posts them.
+
+    There is one poster per application, reached with :meth:`instance`.
+    :meth:`post` is safe to call from any thread. Callbacks run on the GUI
+    thread in posting order. A callback that raises is logged and dropped, so
+    one failing callback does not stop later ones or the event loop.
+    """
+
+    _requested = Signal(object)
+
+    _shared: ClassVar[QtUiPoster | None] = None
+    _shared_lock: ClassVar[threading.Lock] = threading.Lock()
+
+    def __init__(self, app: QApplication) -> None:
+        super().__init__()
+        self._app = app
+        self._requested.connect(self._deliver, Qt.ConnectionType.QueuedConnection)
+        self.moveToThread(app.thread())
+
+    @classmethod
+    def instance(cls) -> QtUiPoster:
+        """Return the application's poster, creating it on first use.
+
+        Raises ``RuntimeError`` when no ``QApplication`` exists yet.
+        """
+        app = QApplication.instance()
+        if app is None:
+            raise RuntimeError("create the QApplication before using QtUiPoster")
+        with cls._shared_lock:
+            shared = cls._shared
+            if shared is None or not isValid(shared) or shared._app is not app:
+                shared = cls(app)
+                cls._shared = shared
+            return shared
+
+    def post(self, callback: Callable[[], None]) -> None:
+        """Queue ``callback`` to run on the GUI thread. Safe from any thread."""
+        self._requested.emit(callback)
+
+    @Slot(object)
+    def _deliver(self, callback: Callable[[], None]) -> None:
+        try:
+            callback()
+        except Exception:
+            _LOGGER.exception("QtUiPoster callback %r raised; dropping it", callback)
+
+
+@dataclass(slots=True, eq=False)
+class QtRoot:
+    """One mounted root component: its host, render context and flushes.
+
+    Flushes are delivered through the shared :class:`QtUiPoster` and each is
+    followed by a reconcile of the native widget tree. :meth:`close` stops this
+    root's flushes only; other callers' posts keep running.
+    """
+
+    host: NativePySide6Host
+    context: RenderContext
+    poster: QtUiPoster
+    closed: bool = False
+
+    @property
+    def widget(self) -> QWidget | None:
+        return self.host.root_widget
+
+    def reconcile(self) -> None:
+        reconcile_window_content(self.host, self.context.committed_ui())
+
+    def post_flush(self, flush: Callable[[], None]) -> None:
+        def run() -> None:
+            if self.closed:
+                return
+            flush()
+            self.reconcile()
+
+        self.poster.post(run)
+
+    def close(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        try:
+            self.context.close_app_contexts()
+        finally:
+            self.host.close()
+
+
+def mount_root(component: Any, *args: Any) -> QtRoot:
+    """Mount ``component(*args)`` as a root in a new native host.
+
+    The returned :class:`QtRoot` exposes the root ``widget`` and ``close()``.
+    """
+    host = create_host()
+    context = RenderContext()
+    root = QtRoot(host=host, context=context, poster=QtUiPoster.instance())
+    context.set_flush_poster(root.post_flush)
+    try:
+        context.mount(lambda: component._pyrolyze_meta._func(context, dirtyof(), *args))
+        root.reconcile()
+    except BaseException:
+        root.close()
+        raise
+    return root
+
+
+__all__ = [
+    "NativePySide6Host",
+    "QtRoot",
+    "QtUiPoster",
+    "create_host",
+    "mount_root",
+    "on_ui_thread",
+    "reconcile_window_content",
+]

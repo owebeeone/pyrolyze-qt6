@@ -70,32 +70,45 @@ and host it from `app.py` with the native PySide6 host:
 
 ```python
 import pyrolyze  # installs the import hook for #@pyrolyze modules
-from PySide6.QtCore import QTimer
-from pyrolyze.runtime import RenderContext, dirtyof
-from pyrolyze_qt6.native_host import create_host, reconcile_window_content
+from pyrolyze_qt6.native_host import mount_root
 
 from hello_ui import hello
 
-host = create_host()
-ctx = RenderContext()
-
-
-def reconcile() -> None:
-    reconcile_window_content(host, ctx.committed_ui())
-
-
-ctx.set_flush_poster(lambda flush: QTimer.singleShot(0, lambda: (flush(), reconcile())))
-ctx.mount(lambda: hello._pyrolyze_meta._func(ctx, dirtyof()))
-reconcile()
+root = mount_root(hello)
 if __name__ == "__main__":
     try:
-        raise SystemExit(host.exec())
+        raise SystemExit(root.host.exec())
     finally:
-        ctx.close_app_contexts()
+        root.close()
 ```
 
 Run it with `python app.py`. Each click updates the state, and PyRolyze
 reconciles the changed label into the existing button.
+
+`mount_root(component, *args)` creates the native host and the render
+context, mounts `component(*args)`, and runs every flush, followed by a
+reconcile of the native widgets, on the GUI thread. A store that notifies from
+a worker thread therefore re-renders on the GUI thread. `root.widget` is the
+root widget; `root.close()` stops this root's flushes and closes it.
+
+Code outside a root can reach the GUI thread through the application's shared
+poster, for example a store watcher that feeds a native item model:
+
+```python
+from pyrolyze_qt6.native_host import QtUiPoster, on_ui_thread
+
+
+def show_status(text: str) -> None:
+    if on_ui_thread():
+        status_label.setText(text)
+    else:
+        QtUiPoster.instance().post(lambda: status_label.setText(text))
+```
+
+`QtUiPoster.instance()` needs an existing `QApplication`. `post` is safe from
+any thread and runs callbacks on the GUI thread in posting order. A callback
+that raises is logged and dropped, so later callbacks and the event loop keep
+running. Closing a root does not stop other callers' posts.
 
 ## The import hook and pytest
 

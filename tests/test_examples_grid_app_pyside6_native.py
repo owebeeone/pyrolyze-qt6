@@ -35,8 +35,9 @@ def test_native_grid_app_example_mounts_and_rerenders() -> None:
     assert RUNNER_PATH.exists()
 
     namespace = run_path(str(RUNNER_PATH))
-    build_app_host = namespace["build_app_host"]
-    host, ctx = build_app_host()
+    build_app_root = namespace["build_app_root"]
+    root = build_app_root()
+    host = root.host
 
     def _pump_events() -> None:
         for _ in range(10):
@@ -188,15 +189,16 @@ def test_native_grid_app_example_mounts_and_rerenders() -> None:
         assert host.root_widget.findChild(QGridLayout, "grid:matrix:layout") is None
         assert host.root_widget.findChild(QWidget, "grid:row:0") is not None
     finally:
-        ctx.close_app_contexts()
+        root.close()
 
 
 def test_native_grid_app_large_layout_toggle_stays_within_operation_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     namespace = run_path(str(RUNNER_PATH))
-    build_app_host = namespace["build_app_host"]
-    host, ctx = build_app_host()
+    build_app_root = namespace["build_app_root"]
+    root = build_app_root()
+    host = root.host
 
     counts = {
         "mount": 0,
@@ -259,5 +261,4 @@ def test_native_grid_app_large_layout_toggle_stays_within_operation_budget(
         # pathological slowness (~3 s locally, over 6 s on shared CI runners).
         assert elapsed_s <= 15.0
     finally:
-        ctx.close_app_contexts()
-        host.close()
+        root.close()

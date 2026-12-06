@@ -4,13 +4,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
 from pyrolyze.compiler import load_transformed_namespace
-from pyrolyze_qt6.native_host import create_host, reconcile_window_content
-from pyrolyze.runtime import RenderContext, dirtyof
+from pyrolyze_qt6.native_host import QtRoot, mount_root
 
 _STUDIO_DIR = Path(__file__).resolve().parent
 SOURCE_PATH = _STUDIO_DIR / "studio_shell.py"
@@ -26,30 +24,8 @@ def _load_component() -> Any:
     return namespace["studio_phase1_shell"]
 
 
-def build_app_host() -> tuple[Any, RenderContext]:
-    component = _load_component()
-    host = create_host()
-    ctx = RenderContext()
-
-    def reconcile_host() -> None:
-        reconcile_window_content(host, ctx.committed_ui())
-
-    def render_root() -> None:
-        component._pyrolyze_meta._func(ctx, dirtyof())
-
-    def post_flush(callback: Any) -> None:
-        QTimer.singleShot(
-            0,
-            lambda: (
-                callback(),
-                reconcile_host(),
-            ),
-        )
-
-    ctx.set_flush_poster(post_flush)
-    ctx.mount(render_root)
-    reconcile_host()
-    return host, ctx
+def build_app_root() -> QtRoot:
+    return mount_root(_load_component())
 
 
 def main() -> int:
@@ -64,11 +40,12 @@ def main() -> int:
     base = QFont()
     app.setFont(QFont(base.family(), 10))
 
-    host, ctx = build_app_host()
+    root = build_app_root()
+    host = root.host
 
-    root = host.root_widget
-    if root is not None:
-        root.setStyleSheet(studio_theme.VS_CODE_STUDIO_STYLESHEET)
+    root_widget = root.widget
+    if root_widget is not None:
+        root_widget.setStyleSheet(studio_theme.VS_CODE_STUDIO_STYLESHEET)
 
     studio_native.apply_frameless_root_hints(host)
     studio_native.wire_title_bar_controls(host)
@@ -78,7 +55,7 @@ def main() -> int:
     try:
         return host.exec()
     finally:
-        ctx.close_app_contexts()
+        root.close()
 
 
 if __name__ == "__main__":
