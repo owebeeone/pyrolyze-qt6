@@ -345,6 +345,12 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_paintRequested": UiEventSpec(
+                    name="on_paintRequested",
+                    signal_name="paintRequested",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtPrintSupport.QPrinter",),
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -479,6 +485,7 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         zoomFactor: float | MissingType = MISSING,
         zoomMode: PySide6.QtPrintSupport.QPrintPreviewWidget.ZoomMode | MissingType = MISSING,
+        on_paintRequested: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrinter], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintPreviewWidget], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintPreviewWidget], None] | MissingType = MISSING,
     ) -> None:
@@ -558,8 +565,9 @@ class PySide6UiLibrary:
             windowState=windowState,
             zoomFactor=zoomFactor,
             zoomMode=zoomMode,
+            on_paintRequested=on_paintRequested,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

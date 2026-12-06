@@ -1032,6 +1032,12 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_checkStateChanged": UiEventSpec(
+                    name="on_checkStateChanged",
+                    signal_name="checkStateChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.Qt.CheckState",),
+                ),
                 "on_clicked": UiEventSpec(
                     name="on_clicked",
                     signal_name="clicked",
@@ -1391,6 +1397,18 @@ class PySide6UiLibrary:
                     name="on_accepted",
                     signal_name="accepted",
                     payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_colorSelected": UiEventSpec(
+                    name="on_colorSelected",
+                    signal_name="colorSelected",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtGui.QColor",),
+                ),
+                "on_currentColorChanged": UiEventSpec(
+                    name="on_currentColorChanged",
+                    signal_name="currentColorChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtGui.QColor",),
                 ),
                 "on_finished": UiEventSpec(
                     name="on_finished",
@@ -1916,6 +1934,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_checkStateChanged: PyrolyzeHandler[[PySide6.QtCore.Qt.CheckState], None] | MissingType = MISSING,
         on_clicked: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
@@ -2005,6 +2024,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_checkStateChanged=on_checkStateChanged,
             on_clicked=on_clicked,
             on_pressed=on_pressed,
             on_released=on_released,
@@ -2098,6 +2118,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_colorSelected: PyrolyzeHandler[[PySide6.QtGui.QColor], None] | MissingType = MISSING,
+        on_currentColorChanged: PyrolyzeHandler[[PySide6.QtGui.QColor], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QColorDialog], None] | MissingType = MISSING,
@@ -2185,10 +2207,12 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_accepted=on_accepted,
+            on_colorSelected=on_colorSelected,
+            on_currentColorChanged=on_currentColorChanged,
             on_finished=on_finished,
             on_rejected=on_rejected,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

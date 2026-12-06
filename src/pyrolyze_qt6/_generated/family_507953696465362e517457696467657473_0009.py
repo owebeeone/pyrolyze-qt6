@@ -308,6 +308,17 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_aboutToActivate": UiEventSpec(
+                    name="on_aboutToActivate",
+                    signal_name="aboutToActivate",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_windowStateChanged": UiEventSpec(
+                    name="on_windowStateChanged",
+                    signal_name="windowStateChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("PySide6.QtCore.Qt.WindowStates", "PySide6.QtCore.Qt.WindowStates"),
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1317,6 +1328,12 @@ class PySide6UiLibrary:
                     signal_name="accepted",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_buttonClicked": UiEventSpec(
+                    name="on_buttonClicked",
+                    signal_name="buttonClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtWidgets.QAbstractButton",),
+                ),
                 "on_finished": UiEventSpec(
                     name="on_finished",
                     signal_name="finished",
@@ -1461,6 +1478,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_aboutToActivate: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_windowStateChanged: PyrolyzeHandler[[PySide6.QtCore.Qt.WindowStates, PySide6.QtCore.Qt.WindowStates], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiSubWindow], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiSubWindow], None] | MissingType = MISSING,
     ) -> None:
@@ -1538,6 +1557,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_aboutToActivate=on_aboutToActivate,
+            on_windowStateChanged=on_windowStateChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -1959,6 +1980,7 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_buttonClicked: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractButton], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMessageBox], None] | MissingType = MISSING,
@@ -2056,10 +2078,11 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_accepted=on_accepted,
+            on_buttonClicked=on_buttonClicked,
             on_finished=on_finished,
             on_rejected=on_rejected,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

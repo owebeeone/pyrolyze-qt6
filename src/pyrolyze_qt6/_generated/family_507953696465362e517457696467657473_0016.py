@@ -310,6 +310,18 @@ class PySide6UiLibrary:
                     signal_name="actionTriggered",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
                 ),
+                "on_topLevelChanged": UiEventSpec(
+                    name="on_topLevelChanged",
+                    signal_name="topLevelChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("bool",),
+                ),
+                "on_visibilityChanged": UiEventSpec(
+                    name="on_visibilityChanged",
+                    signal_name="visibilityChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("bool",),
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1434,12 +1446,54 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_activated": UiEventSpec(
+                    name="on_activated",
+                    signal_name="activated",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_clicked": UiEventSpec(
+                    name="on_clicked",
+                    signal_name="clicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_collapsed": UiEventSpec(
+                    name="on_collapsed",
+                    signal_name="collapsed",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
                 "on_currentRowChanged": UiEventSpec(
                     name="on_currentRowChanged",
                     signal_name="currentRowChanged",
                     payload_policy=EventPayloadPolicy.ALL_ARGS,
                     arg_types=("PySide6.QtCore.QModelIndex", "PySide6.QtCore.QModelIndex"),
                     source_path=("selectionModel",),
+                ),
+                "on_doubleClicked": UiEventSpec(
+                    name="on_doubleClicked",
+                    signal_name="doubleClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_entered": UiEventSpec(
+                    name="on_entered",
+                    signal_name="entered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_expanded": UiEventSpec(
+                    name="on_expanded",
+                    signal_name="expanded",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_pressed": UiEventSpec(
+                    name="on_pressed",
+                    signal_name="pressed",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
                 ),
                 "on_selectionChanged": UiEventSpec(
                     name="on_selectionChanged",
@@ -1618,6 +1672,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_actionTriggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_topLevelChanged: PyrolyzeHandler[[bool], None] | MissingType = MISSING,
+        on_visibilityChanged: PyrolyzeHandler[[bool], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
@@ -1699,6 +1755,8 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_actionTriggered=on_actionTriggered,
+            on_topLevelChanged=on_topLevelChanged,
+            on_visibilityChanged=on_visibilityChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -2195,7 +2253,14 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_activated: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_clicked: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_collapsed: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
         on_currentRowChanged: PyrolyzeHandler[[PySide6.QtCore.QModelIndex, PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_doubleClicked: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_entered: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_expanded: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_pressed: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
         on_selectionChanged: PyrolyzeHandler[[PySide6.QtCore.QItemSelection, PySide6.QtCore.QItemSelection], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeView], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeView], None] | MissingType = MISSING,
@@ -2319,10 +2384,17 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_activated=on_activated,
+            on_clicked=on_clicked,
+            on_collapsed=on_collapsed,
             on_currentRowChanged=on_currentRowChanged,
+            on_doubleClicked=on_doubleClicked,
+            on_entered=on_entered,
+            on_expanded=on_expanded,
+            on_pressed=on_pressed,
             on_selectionChanged=on_selectionChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

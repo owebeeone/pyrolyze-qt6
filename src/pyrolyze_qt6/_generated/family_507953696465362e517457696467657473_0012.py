@@ -1318,6 +1318,12 @@ class PySide6UiLibrary:
                     signal_name="editingFinished",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_textChanged": UiEventSpec(
+                    name="on_textChanged",
+                    signal_name="textChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
                 "on_valueChanged": UiEventSpec(
                     name="on_valueChanged",
                     signal_name="valueChanged",
@@ -2004,6 +2010,7 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_textChanged: PyrolyzeHandler[[str], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSpinBox], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSpinBox], None] | MissingType = MISSING,
@@ -2101,9 +2108,10 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_editingFinished=on_editingFinished,
+            on_textChanged=on_textChanged,
             on_valueChanged=on_valueChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

@@ -605,6 +605,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_overflow": UiEventSpec(
+                    name="on_overflow",
+                    signal_name="overflow",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1271,14 +1276,30 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_cursorPositionChanged": UiEventSpec(
+                    name="on_cursorPositionChanged",
+                    signal_name="cursorPositionChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("int", "int"),
+                ),
                 "on_editingFinished": UiEventSpec(
                     name="on_editingFinished",
                     signal_name="editingFinished",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_inputRejected": UiEventSpec(
+                    name="on_inputRejected",
+                    signal_name="inputRejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
                 "on_returnPressed": UiEventSpec(
                     name="on_returnPressed",
                     signal_name="returnPressed",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_selectionChanged": UiEventSpec(
+                    name="on_selectionChanged",
+                    signal_name="selectionChanged",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
                 "on_textChanged": UiEventSpec(
@@ -1590,6 +1611,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_overflow: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLCDNumber], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLCDNumber], None] | MissingType = MISSING,
     ) -> None:
@@ -1674,6 +1696,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_overflow=on_overflow,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -1964,8 +1987,11 @@ class PySide6UiLibrary:
         text_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_cursorPositionChanged: PyrolyzeHandler[[int, int], None] | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_inputRejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_returnPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_selectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textEdited: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLineEdit], None] | MissingType = MISSING,
@@ -2064,12 +2090,15 @@ class PySide6UiLibrary:
             text_margins_bottom=text_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_cursorPositionChanged=on_cursorPositionChanged,
             on_editingFinished=on_editingFinished,
+            on_inputRejected=on_inputRejected,
             on_returnPressed=on_returnPressed,
+            on_selectionChanged=on_selectionChanged,
             on_textChanged=on_textChanged,
             on_textEdited=on_textEdited,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

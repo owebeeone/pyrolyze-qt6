@@ -411,3 +411,28 @@ def test_selection_model_events_follow_a_replaced_model(
     assert calls == []
     view.setCurrentIndex(second.index(3, 0))
     assert calls == [((3, 0), (-1, -1))]
+
+
+# Slice 1e: item view index events, inherited from QAbstractItemView.
+
+
+def test_table_view_double_click_reports_the_index(engine: PySide6WidgetEngine, app: QApplication) -> None:
+    from PySide6.QtCore import Qt as QtCore
+    from PySide6.QtTest import QTest
+
+    calls: list[tuple[tuple[int, int], ...]] = []
+    node = engine.mount(
+        E(kind="QTableView", props={"on_doubleClicked": lambda *args: calls.append(tuple(map(_cell, args)))})
+    )
+    view = node.widget
+    model = _table_model(3)
+    view.setModel(model)
+    view.resize(400, 300)
+    view.show()
+    app.processEvents()
+    target = view.visualRect(model.index(2, 1)).center()
+    # A user double-click arrives as press, release, then the double-click press.
+    QTest.mouseClick(view.viewport(), QtCore.MouseButton.LeftButton, pos=target)
+    QTest.mouseDClick(view.viewport(), QtCore.MouseButton.LeftButton, pos=target)
+    assert calls == [((2, 1),)]
+    view.hide()

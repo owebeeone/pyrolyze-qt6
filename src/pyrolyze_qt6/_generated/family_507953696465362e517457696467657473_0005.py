@@ -726,10 +726,28 @@ class PySide6UiLibrary:
                     signal_name="currentTextChanged",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
                 ),
+                "on_editTextChanged": UiEventSpec(
+                    name="on_editTextChanged",
+                    signal_name="editTextChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
+                "on_highlighted": UiEventSpec(
+                    name="on_highlighted",
+                    signal_name="highlighted",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("int",),
+                ),
                 "on_textActivated": UiEventSpec(
                     name="on_textActivated",
                     signal_name="textActivated",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_textHighlighted": UiEventSpec(
+                    name="on_textHighlighted",
+                    signal_name="textHighlighted",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
                 ),
             }),
             mount_points=frozendict({
@@ -1045,10 +1063,22 @@ class PySide6UiLibrary:
                     signal_name="accepted",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_currentFontChanged": UiEventSpec(
+                    name="on_currentFontChanged",
+                    signal_name="currentFontChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtGui.QFont",),
+                ),
                 "on_finished": UiEventSpec(
                     name="on_finished",
                     signal_name="finished",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_fontSelected": UiEventSpec(
+                    name="on_fontSelected",
+                    signal_name="fontSelected",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtGui.QFont",),
                 ),
                 "on_rejected": UiEventSpec(
                     name="on_rejected",
@@ -1659,7 +1689,10 @@ class PySide6UiLibrary:
         on_currentFontChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentIndexChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_editTextChanged: PyrolyzeHandler[[str], None] | MissingType = MISSING,
+        on_highlighted: PyrolyzeHandler[[int], None] | MissingType = MISSING,
         on_textActivated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_textHighlighted: PyrolyzeHandler[[str], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFontComboBox], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFontComboBox], None] | MissingType = MISSING,
     ) -> None:
@@ -1768,7 +1801,10 @@ class PySide6UiLibrary:
             on_currentFontChanged=on_currentFontChanged,
             on_currentIndexChanged=on_currentIndexChanged,
             on_currentTextChanged=on_currentTextChanged,
+            on_editTextChanged=on_editTextChanged,
+            on_highlighted=on_highlighted,
             on_textActivated=on_textActivated,
+            on_textHighlighted=on_textHighlighted,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -1854,7 +1890,9 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_currentFontChanged: PyrolyzeHandler[[PySide6.QtGui.QFont], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_fontSelected: PyrolyzeHandler[[PySide6.QtGui.QFont], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFontDialog], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFontDialog], None] | MissingType = MISSING,
@@ -1937,7 +1975,9 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_accepted=on_accepted,
+            on_currentFontChanged=on_currentFontChanged,
             on_finished=on_finished,
+            on_fontSelected=on_fontSelected,
             on_rejected=on_rejected,
             on_mount=on_mount,
             on_unmount=on_unmount,
@@ -2105,4 +2145,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

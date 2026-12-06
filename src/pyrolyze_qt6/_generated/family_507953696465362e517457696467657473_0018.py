@@ -411,10 +411,27 @@ class PySide6UiLibrary:
                     signal_name="accepted",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_currentIdChanged": UiEventSpec(
+                    name="on_currentIdChanged",
+                    signal_name="currentIdChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("int",),
+                ),
+                "on_customButtonClicked": UiEventSpec(
+                    name="on_customButtonClicked",
+                    signal_name="customButtonClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("int",),
+                ),
                 "on_finished": UiEventSpec(
                     name="on_finished",
                     signal_name="finished",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_helpRequested": UiEventSpec(
+                    name="on_helpRequested",
+                    signal_name="helpRequested",
+                    payload_policy=EventPayloadPolicy.NONE,
                 ),
                 "on_rejected": UiEventSpec(
                     name="on_rejected",
@@ -764,6 +781,11 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_completeChanged": UiEventSpec(
+                    name="on_completeChanged",
+                    signal_name="completeChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -917,7 +939,10 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_currentIdChanged: PyrolyzeHandler[[int], None] | MissingType = MISSING,
+        on_customButtonClicked: PyrolyzeHandler[[int], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_helpRequested: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWizard], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWizard], None] | MissingType = MISSING,
@@ -1017,7 +1042,10 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_accepted=on_accepted,
+            on_currentIdChanged=on_currentIdChanged,
+            on_customButtonClicked=on_customButtonClicked,
             on_finished=on_finished,
+            on_helpRequested=on_helpRequested,
             on_rejected=on_rejected,
             on_mount=on_mount,
             on_unmount=on_unmount,
@@ -1105,6 +1133,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_completeChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWizardPage], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWizardPage], None] | MissingType = MISSING,
     ) -> None:
@@ -1187,8 +1216,9 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_completeChanged=on_completeChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

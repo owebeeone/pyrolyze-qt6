@@ -302,6 +302,12 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_dockLocationChanged": UiEventSpec(
+                    name="on_dockLocationChanged",
+                    signal_name="dockLocationChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.Qt.DockWidgetArea",),
+                ),
                 "on_topLevelChanged": UiEventSpec(
                     name="on_topLevelChanged",
                     signal_name="topLevelChanged",
@@ -689,6 +695,12 @@ class PySide6UiLibrary:
                     name="on_editingFinished",
                     signal_name="editingFinished",
                     payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_textChanged": UiEventSpec(
+                    name="on_textChanged",
+                    signal_name="textChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
                 ),
                 "on_valueChanged": UiEventSpec(
                     name="on_valueChanged",
@@ -1438,6 +1450,36 @@ class PySide6UiLibrary:
                     signal_name="accepted",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_currentChanged": UiEventSpec(
+                    name="on_currentChanged",
+                    signal_name="currentChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
+                "on_directoryEntered": UiEventSpec(
+                    name="on_directoryEntered",
+                    signal_name="directoryEntered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
+                "on_fileSelected": UiEventSpec(
+                    name="on_fileSelected",
+                    signal_name="fileSelected",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
+                "on_filesSelected": UiEventSpec(
+                    name="on_filesSelected",
+                    signal_name="filesSelected",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("list[str]",),
+                ),
+                "on_filterSelected": UiEventSpec(
+                    name="on_filterSelected",
+                    signal_name="filterSelected",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
                 "on_finished": UiEventSpec(
                     name="on_finished",
                     signal_name="finished",
@@ -1583,6 +1625,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_dockLocationChanged: PyrolyzeHandler[[PySide6.QtCore.Qt.DockWidgetArea], None] | MissingType = MISSING,
         on_topLevelChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_visibilityChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDockWidget], None] | MissingType = MISSING,
@@ -1663,6 +1706,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_dockLocationChanged=on_dockLocationChanged,
             on_topLevelChanged=on_topLevelChanged,
             on_visibilityChanged=on_visibilityChanged,
             on_mount=on_mount,
@@ -1765,6 +1809,7 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_textChanged: PyrolyzeHandler[[str], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDoubleSpinBox], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDoubleSpinBox], None] | MissingType = MISSING,
@@ -1862,6 +1907,7 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_editingFinished=on_editingFinished,
+            on_textChanged=on_textChanged,
             on_valueChanged=on_valueChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
@@ -2124,6 +2170,11 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_currentChanged: PyrolyzeHandler[[str], None] | MissingType = MISSING,
+        on_directoryEntered: PyrolyzeHandler[[str], None] | MissingType = MISSING,
+        on_fileSelected: PyrolyzeHandler[[str], None] | MissingType = MISSING,
+        on_filesSelected: PyrolyzeHandler[[list[str]], None] | MissingType = MISSING,
+        on_filterSelected: PyrolyzeHandler[[str], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFileDialog], None] | MissingType = MISSING,
@@ -2223,10 +2274,15 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_accepted=on_accepted,
+            on_currentChanged=on_currentChanged,
+            on_directoryEntered=on_directoryEntered,
+            on_fileSelected=on_fileSelected,
+            on_filesSelected=on_filesSelected,
+            on_filterSelected=on_filterSelected,
             on_finished=on_finished,
             on_rejected=on_rejected,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

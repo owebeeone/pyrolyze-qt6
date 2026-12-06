@@ -284,6 +284,12 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_requestShowLink": UiEventSpec(
+                    name="on_requestShowLink",
+                    signal_name="requestShowLink",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QUrl",),
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -411,6 +417,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_requestShowLink: PyrolyzeHandler[[PySide6.QtCore.QUrl], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtHelp.QHelpSearchResultWidget], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtHelp.QHelpSearchResultWidget], None] | MissingType = MISSING,
     ) -> None:
@@ -482,8 +489,9 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_requestShowLink=on_requestShowLink,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

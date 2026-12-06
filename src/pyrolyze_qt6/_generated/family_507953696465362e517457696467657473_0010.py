@@ -424,10 +424,50 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_blockCountChanged": UiEventSpec(
+                    name="on_blockCountChanged",
+                    signal_name="blockCountChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("int",),
+                ),
+                "on_copyAvailable": UiEventSpec(
+                    name="on_copyAvailable",
+                    signal_name="copyAvailable",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("bool",),
+                ),
+                "on_cursorPositionChanged": UiEventSpec(
+                    name="on_cursorPositionChanged",
+                    signal_name="cursorPositionChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_modificationChanged": UiEventSpec(
+                    name="on_modificationChanged",
+                    signal_name="modificationChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("bool",),
+                ),
+                "on_redoAvailable": UiEventSpec(
+                    name="on_redoAvailable",
+                    signal_name="redoAvailable",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("bool",),
+                ),
+                "on_selectionChanged": UiEventSpec(
+                    name="on_selectionChanged",
+                    signal_name="selectionChanged",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
                 "on_textChanged": UiEventSpec(
                     name="on_textChanged",
                     signal_name="textChanged",
                     payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_undoAvailable": UiEventSpec(
+                    name="on_undoAvailable",
+                    signal_name="undoAvailable",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("bool",),
                 ),
             }),
             mount_points=frozendict({
@@ -1103,6 +1143,11 @@ class PySide6UiLibrary:
                     signal_name="accepted",
                     payload_policy=EventPayloadPolicy.NONE,
                 ),
+                "on_canceled": UiEventSpec(
+                    name="on_canceled",
+                    signal_name="canceled",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
                 "on_finished": UiEventSpec(
                     name="on_finished",
                     signal_name="finished",
@@ -1609,7 +1654,14 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
+        on_blockCountChanged: PyrolyzeHandler[[int], None] | MissingType = MISSING,
+        on_copyAvailable: PyrolyzeHandler[[bool], None] | MissingType = MISSING,
+        on_cursorPositionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_modificationChanged: PyrolyzeHandler[[bool], None] | MissingType = MISSING,
+        on_redoAvailable: PyrolyzeHandler[[bool], None] | MissingType = MISSING,
+        on_selectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_undoAvailable: PyrolyzeHandler[[bool], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QPlainTextEdit], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QPlainTextEdit], None] | MissingType = MISSING,
     ) -> None:
@@ -1717,7 +1769,14 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wordWrapMode=wordWrapMode,
+            on_blockCountChanged=on_blockCountChanged,
+            on_copyAvailable=on_copyAvailable,
+            on_cursorPositionChanged=on_cursorPositionChanged,
+            on_modificationChanged=on_modificationChanged,
+            on_redoAvailable=on_redoAvailable,
+            on_selectionChanged=on_selectionChanged,
             on_textChanged=on_textChanged,
+            on_undoAvailable=on_undoAvailable,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -1984,6 +2043,7 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_canceled: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressDialog], None] | MissingType = MISSING,
@@ -2074,6 +2134,7 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_accepted=on_accepted,
+            on_canceled=on_canceled,
             on_finished=on_finished,
             on_rejected=on_rejected,
             on_mount=on_mount,
@@ -2262,4 +2323,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'

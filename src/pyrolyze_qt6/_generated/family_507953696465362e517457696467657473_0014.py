@@ -291,6 +291,12 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_messageChanged": UiEventSpec(
+                    name="on_messageChanged",
+                    signal_name="messageChanged",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("str",),
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -740,10 +746,22 @@ class PySide6UiLibrary:
                     signal_name="tabBarClicked",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
                 ),
+                "on_tabBarDoubleClicked": UiEventSpec(
+                    name="on_tabBarDoubleClicked",
+                    signal_name="tabBarDoubleClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("int",),
+                ),
                 "on_tabCloseRequested": UiEventSpec(
                     name="on_tabCloseRequested",
                     signal_name="tabCloseRequested",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_tabMoved": UiEventSpec(
+                    name="on_tabMoved",
+                    signal_name="tabMoved",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("int", "int"),
                 ),
             }),
             mount_points=frozendict({
@@ -1132,6 +1150,12 @@ class PySide6UiLibrary:
                     name="on_tabBarClicked",
                     signal_name="tabBarClicked",
                     payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_tabBarDoubleClicked": UiEventSpec(
+                    name="on_tabBarDoubleClicked",
+                    signal_name="tabBarDoubleClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("int",),
                 ),
                 "on_tabCloseRequested": UiEventSpec(
                     name="on_tabCloseRequested",
@@ -1625,12 +1649,42 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_activated": UiEventSpec(
+                    name="on_activated",
+                    signal_name="activated",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_clicked": UiEventSpec(
+                    name="on_clicked",
+                    signal_name="clicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
                 "on_currentRowChanged": UiEventSpec(
                     name="on_currentRowChanged",
                     signal_name="currentRowChanged",
                     payload_policy=EventPayloadPolicy.ALL_ARGS,
                     arg_types=("PySide6.QtCore.QModelIndex", "PySide6.QtCore.QModelIndex"),
                     source_path=("selectionModel",),
+                ),
+                "on_doubleClicked": UiEventSpec(
+                    name="on_doubleClicked",
+                    signal_name="doubleClicked",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_entered": UiEventSpec(
+                    name="on_entered",
+                    signal_name="entered",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
+                ),
+                "on_pressed": UiEventSpec(
+                    name="on_pressed",
+                    signal_name="pressed",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                    arg_types=("PySide6.QtCore.QModelIndex",),
                 ),
                 "on_selectionChanged": UiEventSpec(
                     name="on_selectionChanged",
@@ -1801,6 +1855,7 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_messageChanged: PyrolyzeHandler[[str], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QStatusBar], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QStatusBar], None] | MissingType = MISSING,
     ) -> None:
@@ -1874,6 +1929,7 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_messageChanged=on_messageChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -1984,7 +2040,9 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_tabBarClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabBarDoubleClicked: PyrolyzeHandler[[int], None] | MissingType = MISSING,
         on_tabCloseRequested: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabMoved: PyrolyzeHandler[[int, int], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTabBar], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTabBar], None] | MissingType = MISSING,
     ) -> None:
@@ -2091,7 +2149,9 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_currentChanged=on_currentChanged,
             on_tabBarClicked=on_tabBarClicked,
+            on_tabBarDoubleClicked=on_tabBarDoubleClicked,
             on_tabCloseRequested=on_tabCloseRequested,
+            on_tabMoved=on_tabMoved,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -2193,6 +2253,7 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_tabBarClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_tabBarDoubleClicked: PyrolyzeHandler[[int], None] | MissingType = MISSING,
         on_tabCloseRequested: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
@@ -2291,6 +2352,7 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_currentChanged=on_currentChanged,
             on_tabBarClicked=on_tabBarClicked,
+            on_tabBarDoubleClicked=on_tabBarDoubleClicked,
             on_tabCloseRequested=on_tabCloseRequested,
             on_mount=on_mount,
             on_unmount=on_unmount,
@@ -2420,7 +2482,12 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_activated: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_clicked: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
         on_currentRowChanged: PyrolyzeHandler[[PySide6.QtCore.QModelIndex, PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_doubleClicked: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_entered: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_pressed: PyrolyzeHandler[[PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
         on_selectionChanged: PyrolyzeHandler[[PySide6.QtCore.QItemSelection, PySide6.QtCore.QItemSelection], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTableView], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTableView], None] | MissingType = MISSING,
@@ -2546,10 +2613,15 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_activated=on_activated,
+            on_clicked=on_clicked,
             on_currentRowChanged=on_currentRowChanged,
+            on_doubleClicked=on_doubleClicked,
+            on_entered=on_entered,
+            on_pressed=on_pressed,
             on_selectionChanged=on_selectionChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'
+GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'
