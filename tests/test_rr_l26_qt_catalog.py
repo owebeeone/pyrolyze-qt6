@@ -493,6 +493,30 @@ def test_line_edit_whose_handler_accepts_the_edit_keeps_text_and_cursor(
     assert node.effective_props["text"] == "abcd"
 
 
+@pytest.mark.parametrize("kind", ["QTextEdit", "QTextBrowser"])
+def test_rich_text_html_is_not_controlled_because_qt_normalises_it(
+    engine: PySide6WidgetEngine, app: QApplication, kind: str
+) -> None:
+    # toHtml() returns a whole normalised document, never the declared string,
+    # so treating html as controlled would rewrite the document on every update.
+    def text_edit() -> E:
+        return E(kind=kind, props={"html": "<b>hello world</b>", "on_textChanged": lambda: None})
+
+    node = engine.mount(text_edit())
+    editor = node.widget
+    cursor = editor.textCursor()
+    cursor.setPosition(3)
+    editor.setTextCursor(cursor)
+    editor.insertPlainText("X")
+    _turn_event_loop(app)
+    # A read-only QTextBrowser keeps no undo history; neither may lose it.
+    undo_available = editor.document().isUndoAvailable()
+    engine.update(node, text_edit())
+    assert editor.toPlainText() == "helXlo world"
+    assert editor.textCursor().position() == 4
+    assert editor.document().isUndoAvailable() == undo_available
+
+
 CONTROLLED_LINE_EDIT_SOURCE = """
 #@pyrolyze
 from pyrolyze.api import pyrolyze, use_state

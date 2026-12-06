@@ -9,7 +9,7 @@ from typing import Any, Callable, Mapping
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QTimer
-from PySide6.QtWidgets import QApplication, QBoxLayout, QLayout, QWidget
+from PySide6.QtWidgets import QApplication, QBoxLayout, QLayout, QTextEdit, QWidget
 
 from pyrolyze.api import MISSING, UIElement
 from pyrolyze.backends.model import (
@@ -277,16 +277,22 @@ class PySide6WidgetEngine:
 
 _USER_PROPERTY_NAMES: dict[type, str | None] = {}
 
+# Classes whose USER property getter does not return what the setter was given.
+# ``QTextEdit.html`` reads back as a whole normalised document, so it would
+# always look changed and every update would rewrite the document, resetting
+# the cursor, undo history and scroll position.
+_USER_PROPERTY_NOT_ROUND_TRIPPED: tuple[type, ...] = (QTextEdit,)
+
 
 def _user_property_name(cls: type) -> str | None:
-    """The name of ``cls``'s Qt USER property, or None; cached per class."""
+    """The name of ``cls``'s controlled Qt USER property, or None; cached per class."""
     try:
         return _USER_PROPERTY_NAMES[cls]
     except KeyError:
         pass
     meta_object = getattr(cls, "staticMetaObject", None)
     name: str | None = None
-    if meta_object is not None:
+    if meta_object is not None and not issubclass(cls, _USER_PROPERTY_NOT_ROUND_TRIPPED):
         user_property = meta_object.userProperty()
         if user_property.isValid():
             name = user_property.name()
