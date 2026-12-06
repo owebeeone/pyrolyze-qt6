@@ -436,3 +436,112 @@ def test_table_view_double_click_reports_the_index(engine: PySide6WidgetEngine, 
     QTest.mouseDClick(view.viewport(), QtCore.MouseButton.LeftButton, pos=target)
     assert calls == [((2, 1),)]
     view.hide()
+
+
+# Slice 3: the Qt USER property is controlled; a handler that changes no state
+# is followed, on the next event-loop turn, by a write back of declared values.
+
+
+def _turn_event_loop(app: QApplication) -> None:
+    for _ in range(5):
+        app.processEvents()
+
+
+def test_checkable_button_reverts_after_a_handler_that_changes_nothing(
+    engine: PySide6WidgetEngine, app: QApplication
+) -> None:
+    calls: list[tuple[Any, ...]] = []
+    node = engine.mount(
+        E(
+            kind="QPushButton",
+            props={"checkable": True, "checked": False, "on_clicked": lambda *args: calls.append(args)},
+        )
+    )
+    button = node.widget
+    button.click()
+    assert calls == [()]
+    assert button.isChecked()
+    _turn_event_loop(app)
+    assert not button.isChecked()
+    assert calls == [()]
+
+
+def test_line_edit_whose_handler_accepts_the_edit_keeps_text_and_cursor(
+    engine: PySide6WidgetEngine, app: QApplication
+) -> None:
+    from PySide6.QtTest import QTest
+    from pyrolyze_qt6.native_host import QtUiPoster
+
+    state = ["ad"]
+
+    def line(text: str) -> E:
+        return E(kind="QLineEdit", props={"text": text, "on_textEdited": accept})
+
+    def accept(text: str) -> None:
+        # Like a state setter: the handler stores the value and posts a flush,
+        # which renders whatever the state holds when it runs.
+        state[0] = text
+        QtUiPoster.instance().post(lambda: engine.update(node, line(state[0])))
+
+    node = engine.mount(line(state[0]))
+    edit = node.widget
+    edit.setCursorPosition(1)
+    QTest.keyClicks(edit, "bc")
+    _turn_event_loop(app)
+    assert edit.text() == "abcd"
+    assert edit.cursorPosition() == 3
+    assert node.effective_props["text"] == "abcd"
+
+
+CONTROLLED_LINE_EDIT_SOURCE = """
+#@pyrolyze
+from pyrolyze.api import pyrolyze, use_state
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+
+@pyrolyze
+def controlled_line_edit() -> None:
+    draft, set_draft = use_state("")
+
+    with Qt.CQWidget(objectName="central_widget"):
+        with Qt.CQVBoxLayout():
+            Qt.CQLineEdit(text=draft, objectName="draft_edit", on_textEdited=set_draft)
+            Qt.CQLabel(f"Draft: {draft}", objectName="draft_label")
+"""
+
+
+def test_controlled_line_edit_keeps_cursor_and_undo_while_typing(app: QApplication) -> None:
+    from PySide6.QtCore import Qt as QtCore
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QLabel, QLineEdit
+
+    from pyrolyze.compiler import load_transformed_namespace
+    from pyrolyze_qt6.native_host import mount_root
+
+    namespace = load_transformed_namespace(
+        CONTROLLED_LINE_EDIT_SOURCE,
+        module_name="tests.controlled_line_edit",
+        filename="/virtual/tests/controlled_line_edit.py",
+    )
+    root = mount_root(namespace["controlled_line_edit"])
+    try:
+        edit = root.widget.findChild(QLineEdit, "draft_edit")
+        label = root.widget.findChild(QLabel, "draft_label")
+        assert edit is not None and label is not None
+        QTest.keyClicks(edit, "held")
+        _turn_event_loop(app)
+        assert edit.text() == "held"
+        QTest.keyClick(edit, QtCore.Key.Key_Left)
+        QTest.keyClick(edit, QtCore.Key.Key_Left)
+        QTest.keyClicks(edit, "xy")
+        _turn_event_loop(app)
+        assert edit.text() == "hexyld"
+        assert edit.cursorPosition() == 4
+        assert label.text() == "Draft: hexyld"
+        assert edit.isUndoAvailable()
+        edit.undo()
+        _turn_event_loop(app)
+        assert edit.text() == "held"
+        assert label.text() == "Draft: held"
+    finally:
+        root.close()

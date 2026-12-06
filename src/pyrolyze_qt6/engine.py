@@ -72,6 +72,13 @@ class _PySide6MountableEngine(MountableEngine):
                 del self._engine_writes[key]
 
     def _apply_props(self, mountable: object, pending: list[tuple[UiPropSpec, Any]]) -> None:
+        # Writing a value the widget already shows is not a no-op in Qt:
+        # ``QLineEdit.setText`` moves the cursor to the end and clears undo.
+        pending = [
+            (prop, value)
+            for prop, value in pending
+            if not _user_property_already_holds(mountable, prop, value)
+        ]
         with self._engine_write(mountable):
             super()._apply_props(mountable, pending)
 
@@ -120,6 +127,8 @@ class PySide6WidgetEngine:
             capture_placement=_capture_widget_placement,
             restore_placement=_restore_widget_placement,
             dispose_mountable=_dispose_widget,
+            is_value_prop=_is_user_property,
+            after_event_dispatch=self._schedule_reassert,
         )
         self._widget_types = self._engine._mountable_types
 
@@ -220,6 +229,21 @@ class PySide6WidgetEngine:
             return getattr(mountable, prop.getter_name)()
         return MISSING
 
+    def _schedule_reassert(self, mountable: object) -> None:
+        # Not inside the handler: writing ``text`` back mid-edit would move the
+        # cursor. A flush the handler posted is already queued on the same
+        # poster, runs first, and leaves nothing to reassert.
+        from .native_host import QtUiPoster  # native_host imports this module
+
+        engine = self._engine
+
+        def reassert() -> None:
+            if isinstance(mountable, QObject) and not shiboken6.isValid(mountable):
+                return
+            engine.reassert_value_props(mountable)
+
+        QtUiPoster.instance().post(reassert)
+
     def _connect_event_signal(
         self,
         mountable: object,
@@ -249,6 +273,45 @@ class PySide6WidgetEngine:
                 dispatch=dispatch_unless_engine_write,
             )
         )
+
+
+_USER_PROPERTY_NAMES: dict[type, str | None] = {}
+
+
+def _user_property_name(cls: type) -> str | None:
+    """The name of ``cls``'s Qt USER property, or None; cached per class."""
+    try:
+        return _USER_PROPERTY_NAMES[cls]
+    except KeyError:
+        pass
+    meta_object = getattr(cls, "staticMetaObject", None)
+    name: str | None = None
+    if meta_object is not None:
+        user_property = meta_object.userProperty()
+        if user_property.isValid():
+            name = user_property.name()
+    _USER_PROPERTY_NAMES[cls] = name
+    return name
+
+
+def _is_user_property(mountable: object, _spec: UiWidgetSpec, prop: UiPropSpec) -> bool:
+    """Only the class's Qt USER property (``checked``, ``text``, ``value``) is controlled."""
+    return prop.name == _user_property_name(type(mountable))
+
+
+def _user_property_already_holds(mountable: object, prop: UiPropSpec, value: Any) -> bool:
+    if prop.getter_kind is not AccessorKind.QT_PROPERTY or not isinstance(mountable, QObject):
+        return False
+    if prop.name != _user_property_name(type(mountable)):
+        return False
+    try:
+        live = mountable.property(prop.name)
+    except (RuntimeError, TypeError):
+        return False
+    try:
+        return type(live) is type(value) and bool(live == value)
+    except Exception:
+        return False
 
 
 def _connectable_signal(owner: object, signal_name: str) -> Any:
