@@ -163,7 +163,7 @@ class QtRoot:
     context: RenderContext
     poster: QtUiPoster
     closed: bool = False
-    _flushing: bool = field(default=False, init=False, repr=False)
+    _flush_depth: int = field(default=0, init=False, repr=False)
 
     @property
     def widget(self) -> QWidget | None:
@@ -176,12 +176,14 @@ class QtRoot:
         def run() -> None:
             if self.closed:
                 return
-            self._flushing = True
+            # Flushes nest when an effect pumps the Qt loop (a modal dialog,
+            # for example); only the outermost one may retire the root.
+            self._flush_depth += 1
             try:
                 flush()
             finally:
-                self._flushing = False
-                if self.closed:
+                self._flush_depth -= 1
+                if self.closed and self._flush_depth == 0:
                     # close() was called from inside this flush.
                     self._retire()
             if not self.closed:
@@ -196,13 +198,13 @@ class QtRoot:
         drops every subscription. A render cannot be unmounted while it runs, so
         a ``close()`` called from inside one of this root's flushes (from an
         effect, for example) marks the root closed at once and retires it as
-        soon as that flush returns, before any reconcile. Calling it again does
-        nothing.
+        soon as the outermost flush returns (flushes nest when an effect runs a
+        nested event loop), before any reconcile. Calling it again does nothing.
         """
         if self.closed:
             return
         self.closed = True
-        if self._flushing:
+        if self._flush_depth:
             return
         self._retire()
 

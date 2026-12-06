@@ -529,6 +529,45 @@ def test_mount_root_close_from_inside_a_flush_retires_after_the_flush() -> None:
     assert root.widget is None
 
 
+def test_mount_root_close_in_nested_loop_after_second_flush_retires_after_outer_flush(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from PySide6.QtCore import QEventLoop
+
+    from pyrolyze_qt6.native_host import mount_root
+
+    store = _ThreadedStore()
+    log: list[str] = []
+    roots: list = []
+
+    def close_root() -> None:
+        log.append("close")
+        roots[0].close()
+
+    def on_value(value: int) -> None:
+        if value == 5:
+            # An effect that pumps the host loop, as a modal dialog would.
+            loop = QEventLoop()
+            _run_on_worker(lambda: store.set(6))
+            roots[0].poster.post(close_root)
+            roots[0].poster.post(loop.quit)
+            loop.exec()
+            log.append("nested-done")
+
+    root = mount_root(_load_lifecycle_label_component(), store.ref(), log, on_value)
+    roots.append(root)
+
+    with caplog.at_level(logging.ERROR):
+        _run_on_worker(lambda: store.set(5))
+        _pump_events()
+
+    assert caplog.records == []
+    assert root.closed is True
+    assert sorted(log) == ["cleanup", "close", "nested-done", "setup", "unmount"]
+    assert store.listeners == []
+    assert root.widget is None
+
+
 def test_ui_poster_runs_worker_posts_on_gui_thread_in_posting_order() -> None:
     from pyrolyze_qt6.native_host import QtUiPoster
 
