@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -377,6 +378,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('title_bar_widget', 'widget', 'layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QDoubleSpinBox": UiWidgetSpec(
             kind="QDoubleSpinBox",
@@ -729,6 +731,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QErrorMessage": UiWidgetSpec(
             kind="QErrorMessage",
@@ -982,6 +985,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_accepted": UiEventSpec(
+                    name="on_accepted",
+                    signal_name="accepted",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_finished": UiEventSpec(
+                    name="on_finished",
+                    signal_name="finished",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_rejected": UiEventSpec(
+                    name="on_rejected",
+                    signal_name="rejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1018,6 +1036,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QFileDialog": UiWidgetSpec(
             kind="QFileDialog",
@@ -1414,6 +1433,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_accepted": UiEventSpec(
+                    name="on_accepted",
+                    signal_name="accepted",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_finished": UiEventSpec(
+                    name="on_finished",
+                    signal_name="finished",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_rejected": UiEventSpec(
+                    name="on_rejected",
+                    signal_name="rejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1450,6 +1484,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1550,6 +1585,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_topLevelChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_visibilityChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDockWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDockWidget], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDockWidget",
@@ -1628,6 +1665,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_topLevelChanged=on_topLevelChanged,
             on_visibilityChanged=on_visibilityChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1727,6 +1766,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDoubleSpinBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDoubleSpinBox], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDoubleSpinBox",
@@ -1822,6 +1863,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_editingFinished=on_editingFinished,
             on_valueChanged=on_valueChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1899,6 +1942,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QErrorMessage], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QErrorMessage], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QErrorMessage",
@@ -1972,6 +2020,11 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_accepted=on_accepted,
+            on_finished=on_finished,
+            on_rejected=on_rejected,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2070,6 +2123,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFileDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFileDialog], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QFileDialog",
@@ -2164,6 +2222,11 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_accepted=on_accepted,
+            on_finished=on_finished,
+            on_rejected=on_rejected,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -525,6 +526,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QUndoView": UiWidgetSpec(
             kind="QUndoView",
@@ -975,6 +977,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QWidget": UiWidgetSpec(
             kind="QWidget",
@@ -1314,6 +1317,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QWidgetAction": UiWidgetSpec(
             kind="QWidgetAction",
@@ -1379,6 +1383,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_hovered": UiEventSpec(
+                    name="on_hovered",
+                    signal_name="hovered",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_toggled": UiEventSpec(
+                    name="on_toggled",
+                    signal_name="toggled",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_triggered": UiEventSpec(
+                    name="on_triggered",
+                    signal_name="triggered",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "menu": MountPointSpec(
@@ -1400,6 +1419,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='menu',
             default_attach_mount_point_names=('menu',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1550,6 +1570,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeWidget], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTreeWidget",
@@ -1677,6 +1699,8 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_itemSelectionChanged=on_itemSelectionChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1805,6 +1829,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QUndoView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QUndoView], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QUndoView",
@@ -1929,6 +1955,8 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wrapping=wrapping,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2022,6 +2050,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWidget], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QWidget",
@@ -2111,6 +2141,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2141,6 +2173,11 @@ class PySide6UiLibrary:
         data: typing.Any | MissingType = MISSING,
         separator: bool | MissingType = MISSING,
         shortcuts: collections.abc.Sequence[PySide6.QtGui.QKeySequence] | MissingType = MISSING,
+        on_hovered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_triggered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWidgetAction], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWidgetAction], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QWidgetAction",
@@ -2167,6 +2204,11 @@ class PySide6UiLibrary:
             data=data,
             separator=separator,
             shortcuts=shortcuts,
+            on_hovered=on_hovered,
+            on_toggled=on_toggled,
+            on_triggered=on_triggered,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

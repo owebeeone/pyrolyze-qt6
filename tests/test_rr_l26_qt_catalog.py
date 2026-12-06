@@ -304,3 +304,36 @@ def test_box_layout_children_keep_their_own_stretch(engine: PySide6WidgetEngine)
     )))
     layout = node.widget.layout()
     assert [layout.stretch(i) for i in range(layout.count())] == [1, 3]
+
+
+# Slice 5: every generated widget accepts on_mount and on_unmount.
+
+
+def test_every_generated_widget_accepts_lifecycle_handlers() -> None:
+    missing = [kind for kind, spec in PySide6UiLibrary.WIDGET_SPECS.items() if spec.lifecycle is None]
+    assert missing == []
+
+
+def test_lifecycle_handlers_receive_the_mounted_widget(engine: PySide6WidgetEngine) -> None:
+    calls: list[tuple[str, Any]] = []
+
+    def host(*children: E) -> E:
+        return E(kind="QSplitter", props={}, children=children)
+
+    button = E(
+        kind="QPushButton",
+        props={
+            "text": "b",
+            "on_mount": lambda widget: calls.append(("mount", widget)),
+            "on_unmount": lambda widget: calls.append(("unmount", widget)),
+        },
+        call_site_id="button",
+    )
+    node = engine.mount(host(button))
+    assert len(calls) == 1
+    phase, widget = calls[0]
+    assert phase == "mount" and widget.text() == "b" and widget.parentWidget() is node.widget
+    engine.update(node, host(button))
+    assert len(calls) == 1
+    engine.update(node, host())
+    assert calls == [("mount", widget), ("unmount", widget)]

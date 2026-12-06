@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -483,6 +484,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QDial": UiWidgetSpec(
             kind="QDial",
@@ -827,6 +829,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QDialog": UiWidgetSpec(
             kind="QDialog",
@@ -1135,6 +1138,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QDialogButtonBox": UiWidgetSpec(
             kind="QDialogButtonBox",
@@ -1440,6 +1444,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1576,6 +1581,8 @@ class PySide6UiLibrary:
         on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDateTimeEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDateTimeEdit], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDateTimeEdit",
@@ -1692,6 +1699,8 @@ class PySide6UiLibrary:
             on_dateTimeChanged=on_dateTimeChanged,
             on_editingFinished=on_editingFinished,
             on_timeChanged=on_timeChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1790,6 +1799,8 @@ class PySide6UiLibrary:
         on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDial], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDial], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDial",
@@ -1884,6 +1895,8 @@ class PySide6UiLibrary:
             on_sliderPressed=on_sliderPressed,
             on_sliderReleased=on_sliderReleased,
             on_valueChanged=on_valueChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1965,6 +1978,8 @@ class PySide6UiLibrary:
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDialog], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDialog",
@@ -2042,6 +2057,8 @@ class PySide6UiLibrary:
             on_accepted=on_accepted,
             on_finished=on_finished,
             on_rejected=on_rejected,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2124,6 +2141,8 @@ class PySide6UiLibrary:
         on_clicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_helpRequested: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDialogButtonBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDialogButtonBox], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QDialogButtonBox",
@@ -2202,6 +2221,8 @@ class PySide6UiLibrary:
             on_clicked=on_clicked,
             on_helpRequested=on_helpRequested,
             on_rejected=on_rejected,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

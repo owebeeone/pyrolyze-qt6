@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -385,6 +386,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QSizeGrip": UiWidgetSpec(
             kind="QSizeGrip",
@@ -662,6 +664,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QSlider": UiWidgetSpec(
             kind="QSlider",
@@ -1003,6 +1006,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QSpinBox": UiWidgetSpec(
             kind="QSpinBox",
@@ -1355,6 +1359,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1466,6 +1471,8 @@ class PySide6UiLibrary:
         on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QScrollBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QScrollBar], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QScrollBar",
@@ -1557,6 +1564,8 @@ class PySide6UiLibrary:
             on_sliderPressed=on_sliderPressed,
             on_sliderReleased=on_sliderReleased,
             on_valueChanged=on_valueChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1631,6 +1640,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSizeGrip], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSizeGrip], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QSizeGrip",
@@ -1701,6 +1712,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1797,6 +1810,8 @@ class PySide6UiLibrary:
         on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSlider], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSlider], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QSlider",
@@ -1889,6 +1904,8 @@ class PySide6UiLibrary:
             on_sliderPressed=on_sliderPressed,
             on_sliderReleased=on_sliderReleased,
             on_valueChanged=on_valueChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1988,6 +2005,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSpinBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSpinBox], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QSpinBox",
@@ -2083,6 +2102,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_editingFinished=on_editingFinished,
             on_valueChanged=on_valueChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

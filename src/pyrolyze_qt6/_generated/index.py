@@ -9,7 +9,7 @@ class DefinitionEntry:
     public_name: str
     family: str
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'
 MAXIMUM_KINDS = 4
 ROOT_MODULE = 'PySide6'
 ENTRIES = MappingProxyType({

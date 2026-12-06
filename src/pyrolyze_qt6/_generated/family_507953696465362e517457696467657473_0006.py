@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -496,6 +497,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QGroupBox": UiWidgetSpec(
             kind="QGroupBox",
@@ -793,6 +795,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QHeaderView": UiWidgetSpec(
             kind="QHeaderView",
@@ -1275,6 +1278,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QInputDialog": UiWidgetSpec(
             kind="QInputDialog",
@@ -1756,6 +1760,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_accepted": UiEventSpec(
+                    name="on_accepted",
+                    signal_name="accepted",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_finished": UiEventSpec(
+                    name="on_finished",
+                    signal_name="finished",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_rejected": UiEventSpec(
+                    name="on_rejected",
+                    signal_name="rejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1792,6 +1811,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1922,6 +1942,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QGraphicsView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QGraphicsView], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QGraphicsView",
@@ -2030,6 +2052,8 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2111,6 +2135,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_clicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QGroupBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QGroupBox], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QGroupBox",
@@ -2188,6 +2214,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_clicked=on_clicked,
             on_toggled=on_toggled,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2317,6 +2345,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QHeaderView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QHeaderView], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QHeaderView",
@@ -2442,6 +2472,8 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2543,6 +2575,11 @@ class PySide6UiLibrary:
         textValue: str | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QInputDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QInputDialog], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QInputDialog",
@@ -2640,6 +2677,11 @@ class PySide6UiLibrary:
             textValue=textValue,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_accepted=on_accepted,
+            on_finished=on_finished,
+            on_rejected=on_rejected,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -646,6 +647,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QTextBrowser": UiWidgetSpec(
             kind="QTextBrowser",
@@ -1199,6 +1201,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QTextEdit": UiWidgetSpec(
             kind="QTextEdit",
@@ -1738,6 +1741,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QTimeEdit": UiWidgetSpec(
             kind="QTimeEdit",
@@ -2148,6 +2152,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -2314,6 +2319,8 @@ class PySide6UiLibrary:
         on_cellClicked: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_currentCellChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTableWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTableWidget], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTableWidget",
@@ -2458,6 +2465,8 @@ class PySide6UiLibrary:
             on_cellClicked=on_cellClicked,
             on_currentCellChanged=on_currentCellChanged,
             on_itemSelectionChanged=on_itemSelectionChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2586,6 +2595,8 @@ class PySide6UiLibrary:
         on_anchorClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_sourceChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTextBrowser], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTextBrowser], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTextBrowser",
@@ -2710,6 +2721,8 @@ class PySide6UiLibrary:
             on_anchorClicked=on_anchorClicked,
             on_sourceChanged=on_sourceChanged,
             on_textChanged=on_textChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2830,6 +2843,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTextEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTextEdit], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTextEdit",
@@ -2946,6 +2961,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             wordWrapMode=wordWrapMode,
             on_textChanged=on_textChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -3059,6 +3076,8 @@ class PySide6UiLibrary:
         on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTimeEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTimeEdit], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QTimeEdit",
@@ -3168,6 +3187,8 @@ class PySide6UiLibrary:
             on_dateTimeChanged=on_dateTimeChanged,
             on_editingFinished=on_editingFinished,
             on_timeChanged=on_timeChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

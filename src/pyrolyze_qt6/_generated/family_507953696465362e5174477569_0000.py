@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -163,6 +164,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='menu',
             default_attach_mount_point_names=('menu',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -211,6 +213,8 @@ class PySide6UiLibrary:
         on_hovered: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtGui.QAction], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtGui.QAction], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QAction",
@@ -240,6 +244,8 @@ class PySide6UiLibrary:
             on_hovered=on_hovered,
             on_toggled=on_toggled,
             on_triggered=on_triggered,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

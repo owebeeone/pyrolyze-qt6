@@ -105,6 +105,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractButton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractButton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -211,6 +213,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractItemView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractItemView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -293,6 +297,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPrintSupport.QAbstractPrintDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPrintSupport.QAbstractPrintDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -380,6 +389,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractScrollArea], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractScrollArea], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -469,6 +480,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractSlider], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractSlider], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -556,6 +569,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractSpinBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractSpinBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -588,6 +603,8 @@ class PySide6UiLibrary:
         on_hovered: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtGui.QAction], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtGui.QAction], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -609,6 +626,8 @@ class PySide6UiLibrary:
         contents_margins_bottom: int | MissingType = MISSING,
         stretch_index: int | MissingType = MISSING,
         stretch_stretch: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QBoxLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QBoxLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -707,6 +726,8 @@ class PySide6UiLibrary:
         on_clicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentPageChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_selectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QCalendarWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QCalendarWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -820,6 +841,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtCharts.QChartView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtCharts.QChartView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -910,6 +933,8 @@ class PySide6UiLibrary:
         on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QCheckBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QCheckBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -995,6 +1020,11 @@ class PySide6UiLibrary:
         standard_color_color: PySide6.QtGui.QColor | str | PySide6.QtGui.QRgba64 | typing.Any | PySide6.QtCore.Qt.GlobalColor | int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QColorDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QColorDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1104,6 +1134,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QColumnView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QColumnView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1207,6 +1239,8 @@ class PySide6UiLibrary:
         on_currentIndexChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textActivated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1299,6 +1333,8 @@ class PySide6UiLibrary:
         on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QCommandLinkButton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QCommandLinkButton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1411,6 +1447,8 @@ class PySide6UiLibrary:
         on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDateEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDateEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1530,6 +1568,8 @@ class PySide6UiLibrary:
         on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDateTimeEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDateTimeEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1604,6 +1644,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerActionEditorInterface], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerActionEditorInterface], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1694,6 +1736,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerFormWindowInterface], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerFormWindowInterface], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1768,6 +1812,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerObjectInspectorInterface], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerObjectInspectorInterface], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1847,6 +1893,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerPropertyEditorInterface], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerPropertyEditorInterface], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1922,6 +1970,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerWidgetBoxInterface], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtDesigner.QDesignerWidgetBoxInterface], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2019,6 +2069,8 @@ class PySide6UiLibrary:
         on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDial], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDial], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2099,6 +2151,8 @@ class PySide6UiLibrary:
         on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2180,6 +2234,8 @@ class PySide6UiLibrary:
         on_clicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_helpRequested: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDialogButtonBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDialogButtonBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2261,6 +2317,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_topLevelChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_visibilityChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDockWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDockWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2359,6 +2417,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QDoubleSpinBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QDoubleSpinBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2435,6 +2495,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QErrorMessage], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QErrorMessage], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2532,6 +2597,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFileDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFileDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2605,6 +2675,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFocusFrame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFocusFrame], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2715,6 +2787,8 @@ class PySide6UiLibrary:
         on_currentIndexChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textActivated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFontComboBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFontComboBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2796,6 +2870,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFontDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFontDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2823,6 +2902,8 @@ class PySide6UiLibrary:
         geometry: PySide6.QtCore.QRect | MissingType = MISSING,
         row_visible_row: int | MissingType = MISSING,
         row_visible_on: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFormLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFormLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -2903,6 +2984,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFrame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFrame], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3014,6 +3097,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QGraphicsView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QGraphicsView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3044,6 +3129,8 @@ class PySide6UiLibrary:
         row_stretch_row: int | MissingType = MISSING,
         row_stretch_stretch: int | MissingType = MISSING,
         verticalSpacing: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QGridLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QGridLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3124,6 +3211,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_clicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QGroupBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QGroupBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3144,6 +3233,8 @@ class PySide6UiLibrary:
         contents_margins_bottom: int | MissingType = MISSING,
         stretch_index: int | MissingType = MISSING,
         stretch_stretch: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QHBoxLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QHBoxLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3272,6 +3363,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QHeaderView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QHeaderView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3394,6 +3487,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtHelp.QHelpContentWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtHelp.QHelpContentWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3467,6 +3562,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtHelp.QHelpFilterSettingsWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtHelp.QHelpFilterSettingsWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3589,6 +3686,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtHelp.QHelpIndexWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtHelp.QHelpIndexWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3665,6 +3764,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtHelp.QHelpSearchQueryWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtHelp.QHelpSearchQueryWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3737,6 +3838,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtHelp.QHelpSearchResultWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtHelp.QHelpSearchResultWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3837,6 +3940,11 @@ class PySide6UiLibrary:
         textValue: str | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QInputDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QInputDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -3916,6 +4024,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_keySequenceChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QKeySequenceEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QKeySequenceEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4001,6 +4111,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLCDNumber], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLCDNumber], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4095,6 +4207,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_linkActivated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_linkHovered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLabel], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLabel], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4113,6 +4227,8 @@ class PySide6UiLibrary:
         contents_margins_top: int | MissingType = MISSING,
         contents_margins_right: int | MissingType = MISSING,
         contents_margins_bottom: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4214,6 +4330,8 @@ class PySide6UiLibrary:
         on_returnPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textEdited: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLineEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLineEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4337,6 +4455,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QListView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QListView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4468,6 +4588,8 @@ class PySide6UiLibrary:
         on_currentRowChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QListWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QListWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4554,6 +4676,8 @@ class PySide6UiLibrary:
         tab_position_tab_position: PySide6.QtWidgets.QTabWidget.TabPosition | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMainWindow], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMainWindow], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4652,6 +4776,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiArea], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiArea], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4730,6 +4856,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiSubWindow], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiSubWindow], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4812,6 +4940,8 @@ class PySide6UiLibrary:
         on_aboutToShow: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_hovered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMenu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMenu], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4889,6 +5019,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_hovered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMenuBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMenuBar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -4984,6 +5116,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMessageBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMessageBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5061,6 +5198,8 @@ class PySide6UiLibrary:
         updateBehavior: PySide6.QtOpenGLWidgets.QOpenGLWidget.UpdateBehavior | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtOpenGLWidgets.QOpenGLWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtOpenGLWidgets.QOpenGLWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5138,6 +5277,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPageSetupDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPageSetupDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5214,6 +5358,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPdfWidgets.QPdfPageSelector], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPdfWidgets.QPdfPageSelector], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5309,6 +5455,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPdfWidgets.QPdfView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPdfWidgets.QPdfView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5418,6 +5566,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QPlainTextEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QPlainTextEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5503,6 +5653,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5581,6 +5736,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintPreviewDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintPreviewDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5661,6 +5821,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         zoomFactor: float | MissingType = MISSING,
         zoomMode: PySide6.QtPrintSupport.QPrintPreviewWidget.ZoomMode | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintPreviewWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtPrintSupport.QPrintPreviewWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5747,6 +5909,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressBar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5835,6 +5999,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressDialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -5925,6 +6094,8 @@ class PySide6UiLibrary:
         on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QPushButton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QPushButton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6008,6 +6179,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtQuickWidgets.QQuickWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtQuickWidgets.QQuickWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6096,6 +6269,8 @@ class PySide6UiLibrary:
         on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QRadioButton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QRadioButton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6178,6 +6353,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QRhiWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QRhiWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6252,6 +6429,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QRubberBand], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QRubberBand], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6341,6 +6520,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QScrollArea], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QScrollArea], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6435,6 +6616,8 @@ class PySide6UiLibrary:
         on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QScrollBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QScrollBar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6508,6 +6691,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSizeGrip], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSizeGrip], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6603,6 +6788,8 @@ class PySide6UiLibrary:
         on_sliderPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_sliderReleased: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSlider], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSlider], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6701,6 +6888,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSpinBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSpinBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6776,6 +6965,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSplashScreen], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSplashScreen], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6863,6 +7054,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_splitterMoved: PyrolyzeHandler[..., None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6938,6 +7131,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QSplitterHandle], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QSplitterHandle], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -6960,6 +7155,8 @@ class PySide6UiLibrary:
         contents_margins_right: int | MissingType = MISSING,
         contents_margins_bottom: int | MissingType = MISSING,
         geometry: PySide6.QtCore.QRect | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QStackedLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QStackedLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7041,6 +7238,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QStackedWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QStackedWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7115,6 +7314,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QStatusBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QStatusBar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7190,6 +7391,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtSvgWidgets.QSvgWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtSvgWidgets.QSvgWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7298,6 +7501,8 @@ class PySide6UiLibrary:
         on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_tabBarClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_tabCloseRequested: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTabBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTabBar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7397,6 +7602,8 @@ class PySide6UiLibrary:
         on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_tabBarClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_tabCloseRequested: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7522,6 +7729,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTableView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTableView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7669,6 +7878,8 @@ class PySide6UiLibrary:
         on_cellClicked: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_currentCellChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTableWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTableWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7796,6 +8007,8 @@ class PySide6UiLibrary:
         on_anchorClicked: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_sourceChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTextBrowser], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTextBrowser], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -7915,6 +8128,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTextEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTextEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8027,6 +8242,8 @@ class PySide6UiLibrary:
         on_dateTimeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_timeChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTimeEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTimeEdit], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8109,6 +8326,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_actionTriggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8199,6 +8418,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_currentChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QToolBox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QToolBox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8292,6 +8513,8 @@ class PySide6UiLibrary:
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_triggered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QToolButton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QToolButton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8415,6 +8638,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8545,6 +8770,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTreeWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8672,6 +8899,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QUndoView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QUndoView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8692,6 +8921,8 @@ class PySide6UiLibrary:
         contents_margins_bottom: int | MissingType = MISSING,
         stretch_index: int | MissingType = MISSING,
         stretch_stretch: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QVBoxLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QVBoxLayout], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8767,6 +8998,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtMultimediaWidgets.QVideoWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtMultimediaWidgets.QVideoWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8854,6 +9087,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWebEngineWidgets.QWebEngineView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWebEngineWidgets.QWebEngineView], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8946,6 +9181,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWidget], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -8975,6 +9212,11 @@ class PySide6UiLibrary:
         data: typing.Any | MissingType = MISSING,
         separator: bool | MissingType = MISSING,
         shortcuts: collections.abc.Sequence[PySide6.QtGui.QKeySequence] | MissingType = MISSING,
+        on_hovered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_triggered: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWidgetAction], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWidgetAction], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -9073,6 +9315,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWizard], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWizard], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -9156,4 +9403,6 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QWizardPage], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QWizardPage], None] | MissingType = MISSING,
     ) -> None: ...

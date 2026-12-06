@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -342,6 +343,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QLCDNumber": UiWidgetSpec(
             kind="QLCDNumber",
@@ -639,6 +641,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QLabel": UiWidgetSpec(
             kind="QLabel",
@@ -969,6 +972,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QLineEdit": UiWidgetSpec(
             kind="QLineEdit",
@@ -1323,6 +1327,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1419,6 +1424,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_editingFinished: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_keySequenceChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QKeySequenceEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QKeySequenceEdit], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QKeySequenceEdit",
@@ -1495,6 +1502,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_editingFinished=on_editingFinished,
             on_keySequenceChanged=on_keySequenceChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1581,6 +1590,8 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLCDNumber], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLCDNumber], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QLCDNumber",
@@ -1663,6 +1674,8 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1758,6 +1771,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_linkActivated: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_linkHovered: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLabel], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLabel], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QLabel",
@@ -1849,6 +1864,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             on_linkActivated=on_linkActivated,
             on_linkHovered=on_linkHovered,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1951,6 +1968,8 @@ class PySide6UiLibrary:
         on_returnPressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_textEdited: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QLineEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QLineEdit], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QLineEdit",
@@ -2049,6 +2068,8 @@ class PySide6UiLibrary:
             on_returnPressed=on_returnPressed,
             on_textChanged=on_textChanged,
             on_textEdited=on_textEdited,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

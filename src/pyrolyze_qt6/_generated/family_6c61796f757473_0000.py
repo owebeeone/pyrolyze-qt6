@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -163,6 +164,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('menu_bar', 'widget', 'layout'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QFormLayout": UiWidgetSpec(
             kind="QFormLayout",
@@ -301,6 +303,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('menu_bar',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QGridLayout": UiWidgetSpec(
             kind="QGridLayout",
@@ -496,6 +499,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('menu_bar',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QHBoxLayout": UiWidgetSpec(
             kind="QHBoxLayout",
@@ -610,6 +614,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('menu_bar', 'widget', 'layout'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -649,6 +654,8 @@ class PySide6UiLibrary:
         contents_margins_bottom: int | MissingType = MISSING,
         stretch_index: int | MissingType = MISSING,
         stretch_stretch: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QBoxLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QBoxLayout], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QBoxLayout",
@@ -667,6 +674,8 @@ class PySide6UiLibrary:
             contents_margins_bottom=contents_margins_bottom,
             stretch_index=stretch_index,
             stretch_stretch=stretch_stretch,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -695,6 +704,8 @@ class PySide6UiLibrary:
         geometry: PySide6.QtCore.QRect | MissingType = MISSING,
         row_visible_row: int | MissingType = MISSING,
         row_visible_on: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QFormLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QFormLayout], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QFormLayout",
@@ -719,6 +730,8 @@ class PySide6UiLibrary:
             geometry=geometry,
             row_visible_row=row_visible_row,
             row_visible_on=row_visible_on,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -750,6 +763,8 @@ class PySide6UiLibrary:
         row_stretch_row: int | MissingType = MISSING,
         row_stretch_stretch: int | MissingType = MISSING,
         verticalSpacing: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QGridLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QGridLayout], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QGridLayout",
@@ -777,6 +792,8 @@ class PySide6UiLibrary:
             row_stretch_row=row_stretch_row,
             row_stretch_stretch=row_stretch_stretch,
             verticalSpacing=verticalSpacing,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -798,6 +815,8 @@ class PySide6UiLibrary:
         contents_margins_bottom: int | MissingType = MISSING,
         stretch_index: int | MissingType = MISSING,
         stretch_stretch: int | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QHBoxLayout], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QHBoxLayout], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QHBoxLayout",
@@ -815,6 +834,8 @@ class PySide6UiLibrary:
             contents_margins_bottom=contents_margins_bottom,
             stretch_index=stretch_index,
             stretch_stretch=stretch_stretch,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

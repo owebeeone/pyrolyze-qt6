@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -494,6 +495,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QProgressBar": UiWidgetSpec(
             kind="QProgressBar",
@@ -809,6 +811,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QProgressDialog": UiWidgetSpec(
             kind="QProgressDialog",
@@ -1095,6 +1098,21 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_accepted": UiEventSpec(
+                    name="on_accepted",
+                    signal_name="accepted",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_finished": UiEventSpec(
+                    name="on_finished",
+                    signal_name="finished",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
+                "on_rejected": UiEventSpec(
+                    name="on_rejected",
+                    signal_name="rejected",
+                    payload_policy=EventPayloadPolicy.NONE,
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1131,6 +1149,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QPushButton": UiWidgetSpec(
             kind="QPushButton",
@@ -1461,6 +1480,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('layout', 'menu', 'action'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1590,6 +1610,8 @@ class PySide6UiLibrary:
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wordWrapMode: PySide6.QtGui.QTextOption.WrapMode | MissingType = MISSING,
         on_textChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QPlainTextEdit], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QPlainTextEdit], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QPlainTextEdit",
@@ -1696,6 +1718,8 @@ class PySide6UiLibrary:
             windowState=windowState,
             wordWrapMode=wordWrapMode,
             on_textChanged=on_textChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1783,6 +1807,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         on_valueChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressBar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressBar], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QProgressBar",
@@ -1866,6 +1892,8 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             on_valueChanged=on_valueChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -1955,6 +1983,11 @@ class PySide6UiLibrary:
         size_policy_vertical: PySide6.QtWidgets.QSizePolicy.Policy | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_accepted: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_finished: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_rejected: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressDialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QProgressDialog], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QProgressDialog",
@@ -2040,6 +2073,11 @@ class PySide6UiLibrary:
             size_policy_vertical=size_policy_vertical,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_accepted=on_accepted,
+            on_finished=on_finished,
+            on_rejected=on_rejected,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2131,6 +2169,8 @@ class PySide6UiLibrary:
         on_pressed: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_released: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_toggled: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QPushButton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QPushButton], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QPushButton",
@@ -2218,6 +2258,8 @@ class PySide6UiLibrary:
             on_pressed=on_pressed,
             on_released=on_released,
             on_toggled=on_toggled,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'

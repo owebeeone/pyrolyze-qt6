@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -483,6 +484,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QListWidget": UiWidgetSpec(
             kind="QListWidget",
@@ -939,6 +941,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QMainWindow": UiWidgetSpec(
             kind="QMainWindow",
@@ -1320,6 +1323,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('menu_bar', 'status_bar', 'layout', 'central_widget', 'action', 'menu_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "QMdiArea": UiWidgetSpec(
             kind="QMdiArea",
@@ -1715,6 +1719,7 @@ class PySide6UiLibrary:
             default_child_mount_point_name='layout',
             default_attach_mount_point_names=('viewport', 'layout', 'action', 'corner_widget'),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -1861,6 +1866,8 @@ class PySide6UiLibrary:
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QListView], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QListView], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QListView",
@@ -1981,6 +1988,8 @@ class PySide6UiLibrary:
             windowFlags=windowFlags,
             windowState=windowState,
             wrapping=wrapping,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2113,6 +2122,8 @@ class PySide6UiLibrary:
         on_currentRowChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_currentTextChanged: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QListWidget], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QListWidget], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QListWidget",
@@ -2241,6 +2252,8 @@ class PySide6UiLibrary:
             on_currentRowChanged=on_currentRowChanged,
             on_currentTextChanged=on_currentTextChanged,
             on_itemSelectionChanged=on_itemSelectionChanged,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2328,6 +2341,8 @@ class PySide6UiLibrary:
         tab_position_tab_position: PySide6.QtWidgets.QTabWidget.TabPosition | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMainWindow], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMainWindow], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QMainWindow",
@@ -2411,6 +2426,8 @@ class PySide6UiLibrary:
             tab_position_tab_position=tab_position_tab_position,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -2510,6 +2527,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiArea], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QMdiArea], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="QMdiArea",
@@ -2605,6 +2624,8 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = '2efecd075570cdb713f5476fbf3e08ea2d27ac393bc6998b664b04a521f2cf77'
+GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'
