@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, ClassVar, Sequence
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
@@ -163,6 +163,7 @@ class QtRoot:
     context: RenderContext
     poster: QtUiPoster
     closed: bool = False
+    _flushing: bool = field(default=False, init=False, repr=False)
 
     @property
     def widget(self) -> QWidget | None:
@@ -175,19 +176,44 @@ class QtRoot:
         def run() -> None:
             if self.closed:
                 return
-            flush()
-            self.reconcile()
+            self._flushing = True
+            try:
+                flush()
+            finally:
+                self._flushing = False
+                if self.closed:
+                    # close() was called from inside this flush.
+                    self._retire()
+            if not self.closed:
+                self.reconcile()
 
         self.poster.post(run)
 
     def close(self) -> None:
+        """Retire the mounted tree, close app contexts and close the host.
+
+        Unmounting runs every effect cleanup and ``use_unmount`` callback and
+        drops every subscription. A render cannot be unmounted while it runs, so
+        a ``close()`` called from inside one of this root's flushes (from an
+        effect, for example) marks the root closed at once and retires it as
+        soon as that flush returns, before any reconcile. Calling it again does
+        nothing.
+        """
         if self.closed:
             return
         self.closed = True
+        if self._flushing:
+            return
+        self._retire()
+
+    def _retire(self) -> None:
         try:
-            self.context.close_app_contexts()
+            self.context.unmount()
         finally:
-            self.host.close()
+            try:
+                self.context.close_app_contexts()
+            finally:
+                self.host.close()
 
 
 def mount_root(component: Any, *args: Any) -> QtRoot:

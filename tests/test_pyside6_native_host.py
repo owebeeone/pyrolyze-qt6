@@ -392,6 +392,42 @@ class _ThreadedStore:
             listener()
 
 
+LIFECYCLE_LABEL_SOURCE = """
+#@pyrolyze
+from PySide6.QtWidgets import QBoxLayout
+
+from pyrolyze.api import pyrolyze, use_effect, use_grip, use_unmount
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+
+@pyrolyze
+def lifecycle_label(store, log, on_value) -> None:
+    value = use_grip(store)
+
+    def setup():
+        log.append("setup")
+        return lambda: log.append("cleanup")
+
+    use_effect(setup, deps=())
+    use_unmount(lambda: log.append("unmount"))
+    use_effect(lambda: on_value(value), deps=(value,))
+
+    with Qt.CQMainWindow(windowTitle="Lifecycle Label"):
+        with Qt.CQWidget(objectName="central_widget"):
+            with Qt.CQBoxLayout(QBoxLayout.Direction.TopToBottom):
+                Qt.CQLabel(f"Value: {value}", objectName="value_label")
+"""
+
+
+def _load_lifecycle_label_component():
+    namespace = load_transformed_namespace(
+        LIFECYCLE_LABEL_SOURCE,
+        module_name="tests.native_lifecycle_label",
+        filename="/virtual/tests/native_lifecycle_label.py",
+    )
+    return namespace["lifecycle_label"]
+
+
 def _load_store_label_component():
     namespace = load_transformed_namespace(
         STORE_LABEL_SOURCE,
@@ -450,6 +486,47 @@ def test_mount_root_close_stops_delivery() -> None:
     _pump_events()
 
     assert len(store.get_threads) == reads_at_close
+    assert store.listeners == []
+
+
+def test_mount_root_close_retires_the_mounted_tree() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    store = _ThreadedStore()
+    log: list[str] = []
+    root = mount_root(_load_lifecycle_label_component(), store.ref(), log, lambda _value: None)
+    assert log == ["setup"]
+    assert len(store.listeners) == 1
+
+    root.close()
+
+    assert sorted(log) == ["cleanup", "setup", "unmount"]
+    assert store.listeners == []
+    assert root.widget is None
+
+
+def test_mount_root_close_from_inside_a_flush_retires_after_the_flush() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    store = _ThreadedStore()
+    log: list[str] = []
+    roots: list = []
+
+    def on_value(value: int) -> None:
+        if value == 5:
+            log.append("close")
+            roots[0].close()
+
+    root = mount_root(_load_lifecycle_label_component(), store.ref(), log, on_value)
+    roots.append(root)
+
+    _run_on_worker(lambda: store.set(5))
+    _pump_events()
+
+    assert root.closed is True
+    assert sorted(log) == ["cleanup", "close", "setup", "unmount"]
+    assert store.listeners == []
+    assert root.widget is None
 
 
 def test_ui_poster_runs_worker_posts_on_gui_thread_in_posting_order() -> None:
