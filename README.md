@@ -8,13 +8,13 @@ as native PySide6 widgets.
 pip install pyrolyze pyrolyze-qt6
 ```
 
-Requires Python 3.12 or later and PySide6 6.8 or later (below 7).
+Requires PyRolyze 0.1, Python 3.12 or later, and PySide6 6.8 or later (below 7).
 
 ## Two ways to author UI
 
-- **The unified library** gives portable controls (buttons, text fields,
-  sliders, ...) that every PyRolyze backend implements. Get it from core,
-  which finds this backend through its `pyrolyze.backends` entry point:
+- **The unified library** gives portable controls such as buttons, text fields,
+  and sliders. PyRolyze finds the Qt implementation through the
+  `pyrolyze.backends` entry point:
 
   ```python
   from pyrolyze.unified import get_unified_native_library
@@ -82,8 +82,8 @@ if __name__ == "__main__":
         root.close()
 ```
 
-Run it with `python app.py`. Each click updates the state, and PyRolyze
-reconciles the changed label into the existing button.
+Run it with `python app.py`. Each click updates the counter and changes the
+text of the existing button.
 
 `mount_root(component, *args)` creates the native host and the render
 context, mounts `component(*args)`, and runs every flush, followed by a

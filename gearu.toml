@@ -16,7 +16,17 @@ checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
 github_notes = """
-pyrolyze-qt6 {tag}: the Qt 6 (PySide6) backend for PyRolyze, with the generated widget catalog and native host.
-The GitHub Release starts .github/workflows/publish.yml, which reruns the
-release checks and uploads through PyPI trusted publishing.
+The Qt 6 backend renders PyRolyze components as native PySide6 widgets. Install
+it with `pip install pyrolyze pyrolyze-qt6`. This release requires PyRolyze 0.1
+and PySide6 6.8 or later (below 7).
+
+- Build with the portable controls or the generated Qt widget and layout catalog.
+- Use `mount_root` to mount a component and deliver its updates on the Qt GUI
+  thread, including updates from worker threads.
+- Use `on_mount` and `on_unmount` to access live native widgets when they are
+  mounted and before they are disposed.
+- Subscribe to Qt widget signals, including selection-model events on item views.
+
+See the [Qt quickstart](https://github.com/owebeeone/pyrolyze-qt6/blob/{tag}/README.md)
+for a complete counter example.
 """
