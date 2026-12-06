@@ -684,6 +684,20 @@ class PySide6UiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_currentRowChanged": UiEventSpec(
+                    name="on_currentRowChanged",
+                    signal_name="currentRowChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("PySide6.QtCore.QModelIndex", "PySide6.QtCore.QModelIndex"),
+                    source_path=("selectionModel",),
+                ),
+                "on_selectionChanged": UiEventSpec(
+                    name="on_selectionChanged",
+                    signal_name="selectionChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("PySide6.QtCore.QItemSelection", "PySide6.QtCore.QItemSelection"),
+                    source_path=("selectionModel",),
+                ),
             }),
             mount_points=frozendict({
                 "action": MountPointSpec(
@@ -1733,6 +1747,8 @@ class PySide6UiLibrary:
         viewport_margins_bottom: int | MissingType = MISSING,
         windowFlags: PySide6.QtCore.Qt.WindowType | MissingType = MISSING,
         windowState: PySide6.QtCore.Qt.WindowState | MissingType = MISSING,
+        on_currentRowChanged: PyrolyzeHandler[[PySide6.QtCore.QModelIndex, PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
+        on_selectionChanged: PyrolyzeHandler[[PySide6.QtCore.QItemSelection, PySide6.QtCore.QItemSelection], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractItemView], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QAbstractItemView], None] | MissingType = MISSING,
     ) -> None:
@@ -1838,6 +1854,8 @@ class PySide6UiLibrary:
             viewport_margins_bottom=viewport_margins_bottom,
             windowFlags=windowFlags,
             windowState=windowState,
+            on_currentRowChanged=on_currentRowChanged,
+            on_selectionChanged=on_selectionChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -2198,4 +2216,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'
+GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'

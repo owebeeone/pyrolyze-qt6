@@ -576,10 +576,24 @@ class PySide6UiLibrary:
                     signal_name="currentCellChanged",
                     payload_policy=EventPayloadPolicy.ALL_ARGS,
                 ),
+                "on_currentRowChanged": UiEventSpec(
+                    name="on_currentRowChanged",
+                    signal_name="currentRowChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("PySide6.QtCore.QModelIndex", "PySide6.QtCore.QModelIndex"),
+                    source_path=("selectionModel",),
+                ),
                 "on_itemSelectionChanged": UiEventSpec(
                     name="on_itemSelectionChanged",
                     signal_name="itemSelectionChanged",
                     payload_policy=EventPayloadPolicy.NONE,
+                ),
+                "on_selectionChanged": UiEventSpec(
+                    name="on_selectionChanged",
+                    signal_name="selectionChanged",
+                    payload_policy=EventPayloadPolicy.ALL_ARGS,
+                    arg_types=("PySide6.QtCore.QItemSelection", "PySide6.QtCore.QItemSelection"),
+                    source_path=("selectionModel",),
                 ),
             }),
             mount_points=frozendict({
@@ -2318,7 +2332,9 @@ class PySide6UiLibrary:
         on_cellChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_cellClicked: PyrolyzeHandler[..., None] | MissingType = MISSING,
         on_currentCellChanged: PyrolyzeHandler[..., None] | MissingType = MISSING,
+        on_currentRowChanged: PyrolyzeHandler[[PySide6.QtCore.QModelIndex, PySide6.QtCore.QModelIndex], None] | MissingType = MISSING,
         on_itemSelectionChanged: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_selectionChanged: PyrolyzeHandler[[PySide6.QtCore.QItemSelection, PySide6.QtCore.QItemSelection], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[PySide6.QtWidgets.QTableWidget], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[PySide6.QtWidgets.QTableWidget], None] | MissingType = MISSING,
     ) -> None:
@@ -2464,7 +2480,9 @@ class PySide6UiLibrary:
             on_cellChanged=on_cellChanged,
             on_cellClicked=on_cellClicked,
             on_currentCellChanged=on_currentCellChanged,
+            on_currentRowChanged=on_currentRowChanged,
             on_itemSelectionChanged=on_itemSelectionChanged,
+            on_selectionChanged=on_selectionChanged,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -3191,4 +3209,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'd4d4582eaeacd57b97dddb056e50cc8f6fb27fab197f80f35296e0ee956e161c'
+GENERATION = 'ec450549be598f09b940234611b8497aa45623e5dba8e86d1e52c78d6540eeed'

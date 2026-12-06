@@ -84,6 +84,25 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             )
         ),
         "QAbstractItemView": UiWidgetLearning(
+            event_learnings=frozendict(
+                {
+                    # The view's selection model is replaced whenever its model is
+                    # set; the Qt engine follows the replacement (see
+                    # ``PySide6WidgetEngine._connect_event_signal``).
+                    "on_currentRowChanged": UiEventLearning(
+                        signal_name="currentRowChanged",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                        arg_types=("PySide6.QtCore.QModelIndex", "PySide6.QtCore.QModelIndex"),
+                        source_path=("selectionModel",),
+                    ),
+                    "on_selectionChanged": UiEventLearning(
+                        signal_name="selectionChanged",
+                        payload_policy=EventPayloadPolicy.ALL_ARGS,
+                        arg_types=("PySide6.QtCore.QItemSelection", "PySide6.QtCore.QItemSelection"),
+                        source_path=("selectionModel",),
+                    ),
+                }
+            ),
             method_learnings=frozendict(
                 {
                     "setBaseSize": UiMethodLearning(

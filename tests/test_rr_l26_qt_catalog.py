@@ -337,3 +337,77 @@ def test_lifecycle_handlers_receive_the_mounted_widget(engine: PySide6WidgetEngi
     assert len(calls) == 1
     engine.update(node, host())
     assert calls == [("mount", widget), ("unmount", widget)]
+
+
+# Slice 1d: events on a view's selection model, reached through ``source_path``.
+
+
+def _table_model(rows: int) -> Any:
+    from PySide6.QtGui import QStandardItemModel
+
+    return QStandardItemModel(rows, 2)
+
+
+def _cell(index: Any) -> tuple[int, int]:
+    return (index.row(), index.column())
+
+
+def test_item_view_selection_model_events_have_a_source_path() -> None:
+    spec = PySide6UiLibrary.WIDGET_SPECS["QTableView"]
+    for name in ("on_currentRowChanged", "on_selectionChanged"):
+        assert spec.events[name].source_path == ("selectionModel",)
+
+
+def test_current_row_changed_reports_current_and_previous(
+    engine: PySide6WidgetEngine, app: QApplication
+) -> None:
+    calls: list[tuple[tuple[int, int], ...]] = []
+    node = engine.mount(
+        E(kind="QTableView", props={"on_currentRowChanged": lambda *args: calls.append(tuple(map(_cell, args)))})
+    )
+    view = node.widget
+    model = _table_model(3)
+    view.setModel(model)
+    app.processEvents()
+    view.setCurrentIndex(model.index(1, 0))
+    view.setCurrentIndex(model.index(2, 1))
+    assert calls == [((1, 0), (-1, -1)), ((2, 1), (1, 0))]
+
+
+def test_selection_changed_reports_selected_and_deselected(
+    engine: PySide6WidgetEngine, app: QApplication
+) -> None:
+    calls: list[tuple[list[tuple[int, int]], ...]] = []
+
+    def record(*selections: Any) -> None:
+        calls.append(tuple(sorted(map(_cell, selection.indexes())) for selection in selections))
+
+    node = engine.mount(E(kind="QTableView", props={"on_selectionChanged": record}))
+    view = node.widget
+    view.setModel(_table_model(3))
+    app.processEvents()
+    view.selectRow(1)
+    view.selectRow(2)
+    assert calls == [([(1, 0), (1, 1)], []), ([(2, 0), (2, 1)], [(1, 0), (1, 1)])]
+
+
+def test_selection_model_events_follow_a_replaced_model(
+    engine: PySide6WidgetEngine, app: QApplication
+) -> None:
+    calls: list[tuple[tuple[int, int], ...]] = []
+    node = engine.mount(
+        E(kind="QTableView", props={"on_currentRowChanged": lambda *args: calls.append(tuple(map(_cell, args)))})
+    )
+    view = node.widget
+    first = _table_model(3)
+    view.setModel(first)
+    app.processEvents()
+    old_selection = view.selectionModel()
+    second = _table_model(4)
+    view.setModel(second)
+    app.processEvents()
+    assert view.selectionModel() is not old_selection
+    old_selection.setCurrentIndex(first.index(1, 0), old_selection.SelectionFlag.NoUpdate)
+    assert calls == []
+    view.setCurrentIndex(second.index(3, 0))
+    assert calls == [((3, 0), (-1, -1))]

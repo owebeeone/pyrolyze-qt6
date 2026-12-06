@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
 import shiboken6
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QEvent, QObject, QTimer
 from PySide6.QtWidgets import QApplication, QBoxLayout, QLayout, QWidget
 
 from pyrolyze.api import MISSING, UIElement
@@ -226,11 +226,6 @@ class PySide6WidgetEngine:
         event_spec: UiEventSpec,
         callback: Callable[..., None],
     ) -> None:
-        signal = getattr(mountable, event_spec.signal_name, None)
-        if signal is None or not hasattr(signal, "connect"):
-            raise AttributeError(
-                f"{type(mountable).__name__} has no connectable signal {event_spec.signal_name!r}"
-            )
         engine = self._engine
 
         def dispatch_unless_engine_write(*args: Any) -> None:
@@ -241,7 +236,122 @@ class PySide6WidgetEngine:
                 return
             callback(*args)
 
-        signal.connect(dispatch_unless_engine_write)
+        if not event_spec.source_path:
+            _connectable_signal(mountable, event_spec.signal_name).connect(dispatch_unless_engine_write)
+            return
+        if not isinstance(mountable, QWidget):
+            raise TypeError(f"{type(mountable).__name__} is not a QWidget")
+        _OwnedSignalWatcher.for_widget(mountable).bind(
+            _OwnedSignalBinding(
+                widget=mountable,
+                source_path=event_spec.source_path,
+                signal_name=event_spec.signal_name,
+                dispatch=dispatch_unless_engine_write,
+            )
+        )
+
+
+def _connectable_signal(owner: object, signal_name: str) -> Any:
+    signal = getattr(owner, signal_name, None)
+    if signal is None or not hasattr(signal, "connect"):
+        raise AttributeError(f"{type(owner).__name__} has no connectable signal {signal_name!r}")
+    return signal
+
+
+def _walk_source_path(widget: QWidget, source_path: tuple[str, ...]) -> QObject | None:
+    """Call each no-argument accessor in turn; ``None`` when one of them returns ``None``."""
+    owner: object = widget
+    for accessor_name in source_path:
+        accessor = getattr(owner, accessor_name, None)
+        if not callable(accessor):
+            raise AttributeError(f"{type(owner).__name__} has no accessor {accessor_name!r}")
+        owner = accessor()
+        if owner is None:
+            return None
+    if not isinstance(owner, QObject):
+        raise TypeError(f"{'.'.join(source_path)} returned {type(owner).__name__}, not a QObject")
+    return owner
+
+
+def _same_qobject(left: QObject | None, right: QObject | None) -> bool:
+    if left is None or right is None:
+        return left is right
+    if not shiboken6.isValid(left) or not shiboken6.isValid(right):
+        return False
+    return shiboken6.getCppPointer(left)[0] == shiboken6.getCppPointer(right)[0]
+
+
+@dataclass(slots=True, eq=False)
+class _OwnedSignalBinding:
+    """An event whose signal lives on an object the widget owns, such as its selection model.
+
+    ``source`` is the object the dispatcher is connected to, ``None`` while the
+    path resolves to nothing (a view without a model has no selection model).
+    """
+
+    widget: QWidget
+    source_path: tuple[str, ...]
+    signal_name: str
+    dispatch: Callable[..., None]
+    source: QObject | None = None
+
+    def refresh(self) -> None:
+        """Move the connection to whatever ``source_path`` resolves to now."""
+        if not shiboken6.isValid(self.widget):
+            return
+        source = _walk_source_path(self.widget, self.source_path)
+        if _same_qobject(source, self.source):
+            return
+        previous = self.source
+        if previous is not None and shiboken6.isValid(previous):
+            _connectable_signal(previous, self.signal_name).disconnect(self.dispatch)
+        if source is not None:
+            _connectable_signal(source, self.signal_name).connect(self.dispatch)
+        self.source = source
+
+
+class _OwnedSignalWatcher(QObject):
+    """Keeps a widget's ``source_path`` events connected to the object the path names now.
+
+    Qt has no signal for an owned object being replaced. A view replaces its
+    selection model whenever its model is set, and creates the new one as its
+    own child, so a child added to the widget schedules a refresh of its
+    bindings for the next event-loop turn (at the child-added event the new
+    object is not yet constructed nor installed). Signals the replaced owner
+    emits before that turn are not delivered, and an owner installed without
+    adding a child to the widget, such as ``setSelectionModel`` with a
+    selection model parented elsewhere, is not followed.
+
+    The watcher is a child of the widget, so it is deleted with it.
+    """
+
+    def __init__(self, widget: QWidget) -> None:
+        super().__init__(widget)
+        self._bindings: list[_OwnedSignalBinding] = []
+        self._refresh_pending = False
+        widget.installEventFilter(self)
+
+    @classmethod
+    def for_widget(cls, widget: QWidget) -> _OwnedSignalWatcher:
+        for child in widget.children():
+            if isinstance(child, cls):
+                return child
+        return cls(widget)
+
+    def bind(self, binding: _OwnedSignalBinding) -> None:
+        self._bindings.append(binding)
+        binding.refresh()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt API)
+        if event.type() == QEvent.Type.ChildAdded and not self._refresh_pending:
+            self._refresh_pending = True
+            QTimer.singleShot(0, self, self._refresh)
+        return False
+
+    def _refresh(self) -> None:
+        self._refresh_pending = False
+        for binding in self._bindings:
+            binding.refresh()
 
 
 def _capture_widget_placement(widget: object) -> _WidgetPlacement:
