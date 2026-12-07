@@ -662,6 +662,7 @@ class PySide6UiLibrary:
                     name="widget",
                     accepted_produced_type=TypeRef(expr='PySide6.QtWidgets.QWidget'),
                     params=(
+                        MountParamSpec(name="stretch", annotation=TypeRef(expr='int | None'), keyed=False, default_repr='None'),
                     ),
                     min_children=0,
                     max_children=None,
@@ -1940,4 +1941,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'a5c35019b5cd095ed9078a6fbcc7af9a239a2a8c699800ec541d12d1c8b381c4'
+GENERATION = 'd307f98fcb66ee1603d4f37fc833e15e5762bc4944b4e11db057aa7faeae8401'

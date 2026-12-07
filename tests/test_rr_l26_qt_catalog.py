@@ -290,6 +290,89 @@ def test_splitter_children_mount_and_reorder(engine: PySide6WidgetEngine) -> Non
     assert all(not node.widget.widget(i).isHidden() for i in range(node.widget.count()))
 
 
+SPLITTER_STRETCH_SOURCE = """
+#@pyrolyze
+from pyrolyze.api import keyed, mount, pyrolyze, use_state
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as UI
+
+
+@pyrolyze
+def weighted_splitter() -> None:
+    first_stretch, set_first_stretch = use_state(1)
+    reordered, set_reordered = use_state(False)
+    names = ("second", "first") if reordered else ("first", "second")
+
+    with UI.CQSplitter():
+        UI.CQWidget(objectName="gutter")
+        for name in keyed(names, key=lambda name: name):
+            with mount(UI.mounts.widget(stretch=first_stretch if name == "first" else 2)):
+                if name == "first":
+                    UI.CQPushButton(
+                        "Reset stretch",
+                        objectName=name,
+                        on_clicked=lambda: set_first_stretch(0),
+                    )
+                else:
+                    UI.CQPushButton(
+                        "Reorder",
+                        objectName=name,
+                        on_clicked=lambda: set_reordered(True),
+                    )
+"""
+
+
+def test_splitter_stretch_updates_and_follows_retained_children(app: QApplication) -> None:
+    from PySide6.QtWidgets import QPushButton, QSplitter, QWidget
+
+    from pyrolyze.compiler import load_transformed_namespace
+    from pyrolyze_qt6.native_host import mount_root
+
+    component = load_transformed_namespace(
+        SPLITTER_STRETCH_SOURCE,
+        module_name="tests.splitter_stretch",
+        filename="tests/splitter_stretch.py",
+    )["weighted_splitter"]
+    root = mount_root(component)
+    try:
+        splitter = root.widget
+        assert isinstance(splitter, QSplitter)
+
+        def assert_children(*children: QWidget) -> None:
+            assert splitter.count() == len(children)
+            for index, child in enumerate(children):
+                assert splitter.widget(index) is child
+
+        def stretch(widget: QWidget) -> tuple[int, int]:
+            policy = widget.sizePolicy()
+            return policy.horizontalStretch(), policy.verticalStretch()
+
+        assert splitter.count() == 3
+        gutter, first, second = (splitter.widget(index) for index in range(3))
+        assert [child.objectName() for child in (gutter, first, second)] == [
+            "gutter", "first", "second",
+        ]
+        assert isinstance(first, QPushButton)
+        assert isinstance(second, QPushButton)
+        assert (stretch(gutter), stretch(first), stretch(second)) == ((0, 0), (1, 1), (2, 2))
+
+        gutter_policy = gutter.sizePolicy()
+        gutter_policy.setHorizontalStretch(5)
+        gutter_policy.setVerticalStretch(6)
+        gutter.setSizePolicy(gutter_policy)
+
+        first.click()
+        _turn_event_loop(app)
+        assert_children(gutter, first, second)
+        assert (stretch(gutter), stretch(first), stretch(second)) == ((5, 6), (0, 0), (2, 2))
+
+        second.click()
+        _turn_event_loop(app)
+        assert_children(gutter, second, first)
+        assert (stretch(gutter), stretch(second), stretch(first)) == ((5, 6), (2, 2), (0, 0))
+    finally:
+        root.close()
+
+
 def test_box_layout_children_keep_their_own_stretch(engine: PySide6WidgetEngine) -> None:
     from pyrolyze.api import MountDirective, MountSelector
 

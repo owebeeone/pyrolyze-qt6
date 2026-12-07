@@ -104,7 +104,19 @@ class QToolBarMount(QToolBar):
 
 
 class QSplitterMount(QSplitter):
-    """``QSplitter`` that can remove a child widget."""
+    """``QSplitter`` with per-child stretch settings and removal by widget."""
+
+    def addWidget(self, widget: QWidget, *, stretch: int | None = None) -> None:  # noqa: N802 (Qt API)
+        super().addWidget(widget)
+        if stretch is not None:
+            self.setStretchFactor(self.indexOf(widget), stretch)
+
+    def insertWidget(  # noqa: N802 (Qt API)
+        self, index: int, widget: QWidget, *, stretch: int | None = None,
+    ) -> None:
+        super().insertWidget(index, widget)
+        if stretch is not None:
+            self.setStretchFactor(self.indexOf(widget), stretch)
 
     def removeWidget(self, widget: QWidget) -> None:  # noqa: N802 (Qt API naming)
         if self.indexOf(widget) < 0:
