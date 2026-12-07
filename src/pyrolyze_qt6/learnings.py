@@ -11,6 +11,8 @@ from pyrolyze.backends.model import (
     TypeRef,
     UiEventLearning,
     UiMethodLearning,
+    UiMountParamLearning,
+    UiMountPointLearning,
     UiPropLearning,
     UiWidgetLearning,
 )
@@ -6197,6 +6199,15 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
         "QSplitter": UiWidgetLearning(
             # Child-based tab, toolbar and splitter mounts (QT-5).
             mounted_type_name="pyrolyze_qt6.mount_adapters.QSplitterMount",
+            mount_point_learnings=frozendict({
+                "widget": UiMountPointLearning(
+                    param_learnings=frozendict({
+                        "stretch": UiMountParamLearning(
+                            keyed=False, annotation=TypeRef("int | None"), default_repr="None",
+                        ),
+                    }),
+                ),
+            }),
             event_learnings=frozendict(
                 {
                     "on_splitterMoved": UiEventLearning(
