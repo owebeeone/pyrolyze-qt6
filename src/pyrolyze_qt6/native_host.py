@@ -12,8 +12,15 @@ from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 from shiboken6 import isValid
 
-from pyrolyze.api import UIElement
-from pyrolyze.runtime import RenderContext, dirtyof
+from pyrolyze.api import ComponentMetadata, UIElement
+from pyrolyze.backends.mountable_engine import MountedMountableNode
+from pyrolyze.runtime import (
+    AppContextStore,
+    DirectRenderContext,
+    RenderContext,
+    dirtyof,
+    is_direct_mode,
+)
 from pyrolyze_qt6.engine import MountedWidgetNode, PySide6WidgetEngine
 from pyrolyze_qt6.generated_library import PySide6UiLibrary
 
@@ -171,16 +178,23 @@ class QtRoot:
     """
 
     host: NativePySide6Host
-    context: RenderContext
+    context: RenderContext | DirectRenderContext
     poster: QtUiPoster
     closed: bool = False
     _flush_depth: int = field(default=0, init=False, repr=False)
+
+    @property
+    def _is_direct(self) -> bool:
+        return isinstance(self.context, DirectRenderContext)
 
     @property
     def widget(self) -> QWidget | None:
         return self.host.root_widget
 
     def reconcile(self) -> None:
+        if self._is_direct:
+            return
+        assert isinstance(self.context, RenderContext)
         reconcile_window_content(self.host, self.context.committed_ui())
 
     def post_flush(self, flush: Callable[[], None]) -> None:
@@ -197,7 +211,7 @@ class QtRoot:
                 if self.closed and self._flush_depth == 0:
                     # close() was called from inside this flush.
                     self._retire()
-            if not self.closed:
+            if not self.closed and not self._is_direct:
                 self.reconcile()
 
         self.poster.post(run)
@@ -223,23 +237,79 @@ class QtRoot:
         try:
             self.context.unmount()
         finally:
+            if self._is_direct:
+                # DirectRenderContext.unmount() owns native teardown; clear
+                # host.root_node so host.close() only closes the window chrome.
+                self.host.root_node = None
             try:
                 self.context.close_app_contexts()
             finally:
                 self.host.close()
 
 
-def mount_root(component: Any, *args: Any) -> QtRoot:
+def mount_root(
+    component: Any,
+    *args: Any,
+    configure_store: Callable[[AppContextStore], None] | None = None,
+) -> QtRoot:
     """Mount ``component(*args)`` as a root in a new native host.
 
     The returned :class:`QtRoot` exposes the root ``widget`` and ``close()``.
+    ``configure_store`` (if provided) is called on the ``AppContextStore``
+    before the initial mount so callers can install sessions (such as GRIP).
     """
+    meta = getattr(component, "_pyrolyze_meta", None)
+    if is_direct_mode():
+        if not isinstance(meta, ComponentMetadata) or meta.direct_func is None:
+            raise RuntimeError(
+                f"component {getattr(component, '__name__', repr(component))} "
+                "was not compiled for DirectRuntimeMode"
+            )
+        host = create_host()
+        store = AppContextStore(host_app=host.app)
+        if configure_store is not None:
+            configure_store(store)
+
+        def on_root_replaced(replaced: MountedMountableNode) -> None:
+            if host.root_node is None:
+                host.root_node = host.engine._to_widget_node(replaced)
+            else:
+                host.engine._sync_widget_node(host.root_node, replaced)
+            host.root_widget = host.root_node.widget
+            if host._shown and host.root_widget is not None:
+                host.root_widget.show()
+                _show_attached_window_chrome(host.root_widget)
+
+        context = DirectRenderContext(
+            engine=host.engine._engine,
+            app_context_store=store,
+            on_root_replaced=on_root_replaced,
+        )
+        root = QtRoot(host=host, context=context, poster=QtUiPoster.instance())
+        context.set_flush_poster(root.post_flush)
+        try:
+            mounted = context.mount(component, *args)
+            host.root_node = host.engine._to_widget_node(mounted)
+            host.root_widget = host.root_node.widget
+        except BaseException:
+            root.close()
+            raise
+        return root
+
+    if not isinstance(meta, ComponentMetadata) or meta._func is None:
+        raise RuntimeError(
+            f"component {getattr(component, '__name__', repr(component))} "
+            "was not compiled for TransactionalRuntimeMode"
+        )
     host = create_host()
-    context = RenderContext()
-    root = QtRoot(host=host, context=context, poster=QtUiPoster.instance())
-    context.set_flush_poster(root.post_flush)
+    store = AppContextStore(host_app=host.app)
+    if configure_store is not None:
+        configure_store(store)
+    context_tx = RenderContext(app_context_store=store)
+    root = QtRoot(host=host, context=context_tx, poster=QtUiPoster.instance())
+    context_tx.set_flush_poster(root.post_flush)
     try:
-        context.mount(lambda: component._pyrolyze_meta._func(context, dirtyof(), *args))
+        context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
         root.reconcile()
     except BaseException:
         root.close()
