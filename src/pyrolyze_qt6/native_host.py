@@ -251,8 +251,9 @@ def mount_root(
     component: Any,
     *args: Any,
     configure_store: Callable[[AppContextStore], None] | None = None,
+    host: NativePySide6Host | None = None,
 ) -> QtRoot:
-    """Mount ``component(*args)`` as a root in a new native host.
+    """Mount ``component(*args)`` as a root in a native Qt host.
 
     The returned :class:`QtRoot` exposes the root ``widget`` and ``close()``.
     ``configure_store`` (if provided) is called on the ``AppContextStore``
@@ -264,44 +265,39 @@ def mount_root(
             f"component {getattr(component, '__name__', repr(component))} "
             "was not compiled by PyRolyze"
         )
+    target_host = host if host is not None else create_host()
+    store = AppContextStore(host_app=target_host.app)
+    if configure_store is not None:
+        configure_store(store)
     if is_direct_mode():
-        host = create_host()
-        store = AppContextStore(host_app=host.app)
-        if configure_store is not None:
-            configure_store(store)
-
         def on_root_replaced(replaced: MountedMountableNode) -> None:
-            if host.root_node is None:
-                host.root_node = host.engine._to_widget_node(replaced)
+            if target_host.root_node is None:
+                target_host.root_node = target_host.engine._to_widget_node(replaced)
             else:
-                host.engine._sync_widget_node(host.root_node, replaced)
-            host.root_widget = host.root_node.widget
-            if host._shown and host.root_widget is not None:
-                host.root_widget.show()
-                _show_attached_window_chrome(host.root_widget)
+                target_host.engine._sync_widget_node(target_host.root_node, replaced)
+            target_host.root_widget = target_host.root_node.widget
+            if target_host._shown and target_host.root_widget is not None:
+                target_host.root_widget.show()
+                _show_attached_window_chrome(target_host.root_widget)
 
         context = DirectRenderContext(
-            engine=host.engine._engine,
+            engine=target_host.engine._engine,
             app_context_store=store,
             on_root_replaced=on_root_replaced,
         )
-        root = QtRoot(host=host, context=context, poster=QtUiPoster.instance())
+        root = QtRoot(host=target_host, context=context, poster=QtUiPoster.instance())
         context.set_flush_poster(root.post_flush)
         try:
             mounted = context.mount(component, *args)
-            host.root_node = host.engine._to_widget_node(mounted)
-            host.root_widget = host.root_node.widget
+            target_host.root_node = target_host.engine._to_widget_node(mounted)
+            target_host.root_widget = target_host.root_node.widget
         except BaseException:
             root.close()
             raise
         return root
 
-    host = create_host()
-    store = AppContextStore(host_app=host.app)
-    if configure_store is not None:
-        configure_store(store)
     context_tx = RenderContext(app_context_store=store)
-    root = QtRoot(host=host, context=context_tx, poster=QtUiPoster.instance())
+    root = QtRoot(host=target_host, context=context_tx, poster=QtUiPoster.instance())
     context_tx.set_flush_poster(root.post_flush)
     try:
         context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
