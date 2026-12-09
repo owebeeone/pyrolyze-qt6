@@ -524,16 +524,22 @@ def _release_replaced_widget_layout(
 
 def _dispose_qt_batch(mountables: Sequence[object]) -> None:
     """Dispose a batch of Qt objects in O(N) without O(N^2) per-child setParent(None)."""
-    disposing_ids = {id(m) for m in mountables if isinstance(m, QObject)}
+    disposing_ids = {id(m) for m in mountables if isinstance(m, QObject) and shiboken6.isValid(m)}
     if not disposing_ids:
         return
 
     def _has_disposing_ancestor(obj: QObject) -> bool:
         parent = obj.parent()
-        while parent is not None:
+        while parent is not None and shiboken6.isValid(parent):
             if id(parent) in disposing_ids:
                 return True
             parent = parent.parent()
+        if isinstance(obj, QLayout):
+            pw = obj.parentWidget()
+            while pw is not None and shiboken6.isValid(pw):
+                if id(pw) in disposing_ids:
+                    return True
+                pw = pw.parent()
         return False
 
     for mountable in mountables:

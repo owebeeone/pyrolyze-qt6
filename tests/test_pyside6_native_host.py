@@ -341,6 +341,12 @@ def test_native_pyside6_conditional_nested_layout_toggle_keeps_row_above_trailin
     assert row_global_y < bottom_global_y
 
     root.close()
+    import shiboken6
+    from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QApplication
+
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(count_label)
 
 
 STORE_LABEL_SOURCE = """

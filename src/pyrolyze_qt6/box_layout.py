@@ -45,7 +45,7 @@ def reconcile_box_layout_children(
             parent.takeAt(index)
         for child in ordered:
             existing = items.get(id(child))
-            if existing is not None:
+            if existing is not None and not isinstance(child, QLayout):
                 parent.addItem(existing[0])
             elif isinstance(child, QWidget):
                 parent.addWidget(child)
