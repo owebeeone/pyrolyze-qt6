@@ -304,7 +304,11 @@ def mount_root(
     root = QtRoot(host=target_host, context=context_tx, poster=QtUiPoster.instance())
     context_tx.set_flush_poster(root.post_flush)
     try:
-        context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
+        # The root's arguments never change after mounting. Mark them clean so a
+        # re-render skips children whose inputs come only from those arguments;
+        # an empty dirty state would treat every argument as changed.
+        root_dirty_state = dirtyof(**{name: False for name in meta.param_names})
+        context_tx.mount(lambda: meta._func(context_tx, root_dirty_state, *args))
         root.reconcile()
     except BaseException:
         root.close()

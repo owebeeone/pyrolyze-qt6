@@ -759,3 +759,67 @@ def test_closing_one_root_does_not_stop_other_posts() -> None:
     _pump_events()
 
     assert delivered == ["posted"]
+
+
+ROOT_ARGUMENT_SOURCE = """
+#@pyrolyze
+from pyrolyze.api import pyrolyze, use_state
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+
+@pyrolyze
+def uses_model(model) -> None:
+    model.append("uses_model")
+    Qt.CQLabel("model")
+
+
+@pyrolyze
+def uses_callback(read_model) -> None:
+    read_model().append("uses_callback")
+    Qt.CQLabel("callback")
+
+
+@pyrolyze
+def root_with_argument(model) -> None:
+    count, set_count = use_state(0)
+    model.append("root")
+    with Qt.CQMainWindow(windowTitle="Root argument"):
+        with Qt.CQWidget():
+            with Qt.CQVBoxLayout():
+                uses_model(model)
+                uses_callback(lambda: model)
+                Qt.CQPushButton(
+                    f"Clicked {count}",
+                    objectName="increment_button",
+                    on_clicked=lambda: set_count(lambda n: n + 1),
+                )
+"""
+
+
+def test_mount_root_rerender_skips_children_given_unchanged_root_arguments() -> None:
+    from pyrolyze_qt6.native_host import mount_root
+
+    namespace = load_transformed_namespace(
+        ROOT_ARGUMENT_SOURCE,
+        module_name="tests.native_root_argument",
+        filename="/virtual/tests/native_root_argument.py",
+    )
+    log: list[str] = []
+    root = mount_root(namespace["root_with_argument"], log)
+    host = root.host
+    try:
+        assert log == ["root", "uses_model", "uses_callback"]
+        log.clear()
+
+        button = host.root_widget.findChild(QPushButton, "increment_button")
+        assert button is not None
+        button.click()
+        for _ in range(10):
+            host.app.processEvents()
+
+        button = host.root_widget.findChild(QPushButton, "increment_button")
+        assert button is not None
+        assert button.text() == "Clicked 1"
+        assert log == ["root"]
+    finally:
+        root.close()
