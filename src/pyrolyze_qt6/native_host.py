@@ -259,12 +259,12 @@ def mount_root(
     before the initial mount so callers can install sessions (such as GRIP).
     """
     meta = getattr(component, "_pyrolyze_meta", None)
+    if not isinstance(meta, ComponentMetadata) or meta._func is None:
+        raise RuntimeError(
+            f"component {getattr(component, '__name__', repr(component))} "
+            "was not compiled by PyRolyze"
+        )
     if is_direct_mode():
-        if not isinstance(meta, ComponentMetadata) or meta.direct_func is None:
-            raise RuntimeError(
-                f"component {getattr(component, '__name__', repr(component))} "
-                "was not compiled for DirectRuntimeMode"
-            )
         host = create_host()
         store = AppContextStore(host_app=host.app)
         if configure_store is not None:
@@ -296,11 +296,6 @@ def mount_root(
             raise
         return root
 
-    if not isinstance(meta, ComponentMetadata) or meta._func is None:
-        raise RuntimeError(
-            f"component {getattr(component, '__name__', repr(component))} "
-            "was not compiled for TransactionalRuntimeMode"
-        )
     host = create_host()
     store = AppContextStore(host_app=host.app)
     if configure_store is not None:
