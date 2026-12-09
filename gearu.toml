@@ -17,15 +17,21 @@ checks = [
 ]
 github_notes = """
 The Qt 6 backend renders PyRolyze components as native PySide6 widgets. Install
-it with `pip install pyrolyze pyrolyze-qt6`. This release requires PyRolyze 0.1
-and PySide6 6.8 or later (below 7).
+it with `pip install pyrolyze pyrolyze-qt6`. This release requires PyRolyze
+0.1.2 or later (below 0.2) and PySide6 6.8 or later (below 7).
 
-- Build with the portable controls or the generated Qt widget and layout catalog.
-- Use `mount_root` to mount a component and deliver its updates on the Qt GUI
-  thread, including updates from worker threads.
-- Use `on_mount` and `on_unmount` to access live native widgets when they are
-  mounted and before they are disposed.
-- Subscribe to Qt widget signals, including selection-model events on item views.
+Documentation: https://owebeeone.github.io/pyrolyze/
+
+What's new in 0.1.2:
+- Direct Mode support: `mount_root` builds a Direct Mode root when
+  PYROLYZE_RUNTIME_MODE=direct (or `pyrolyze.configure_runtime`) selects it.
+  Direct Mode is opt-in and provisional; Transactional Mode stays the default.
+- `mount_root` takes `configure_store=` to install sessions such as GRIP
+  before the first render.
+- Re-rendering the root no longer re-runs children whose only inputs are the
+  root's unchanged arguments.
+- Faster teardown when many widgets are destroyed at once, and fixes for
+  closing the window.
 
 See the [Qt quickstart](https://github.com/owebeeone/pyrolyze-qt6/blob/{tag}/README.md)
 for a complete counter example.
