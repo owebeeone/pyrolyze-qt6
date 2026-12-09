@@ -4,6 +4,9 @@ The Qt 6 backend for [PyRolyze](https://github.com/owebeeone/pyrolyze), a
 compile-time reactive UI framework for Python. It renders PyRolyze components
 as native PySide6 widgets.
 
+Documentation: <https://owebeeone.github.io/pyrolyze/>, including the
+[Qt and Tk backends guide](https://owebeeone.github.io/pyrolyze/guide/backends/).
+
 ```sh
 pip install pyrolyze pyrolyze-qt6
 ```
