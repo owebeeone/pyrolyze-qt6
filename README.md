@@ -118,6 +118,28 @@ ordinary Python. PyRolyze also registers a pytest plugin that installs the
 hook before collection, so tests can import those modules directly; disable it
 with `pytest -p no:pyrolyze`.
 
+## Financial charts example
+
+From this repository, run the example with simulated daily prices and volumes:
+
+```sh
+uv run --no-project --with pyrolyze-qt6 --with pyqtgraph python examples/run_financial_charts.py
+```
+
+Use **Add series** to compare tickers. Enter a symbol and press **Load** or
+**Enter**, then choose the color, raw values or an exponential moving average.
+The chart can display closing prices or volume. The controls are PyRolyze
+components and the chart is a PyQtGraph widget retained across updates.
+
+To request one year of daily bars from Yahoo Finance, add `yfinance` and run
+with `--live`:
+
+```sh
+uv run --no-project --with pyrolyze-qt6 --with pyqtgraph --with yfinance python examples/run_financial_charts.py --live
+```
+
+Inspired by the [Edifice financial charts example](https://github.com/pyedifice/pyedifice/blob/master/examples/financial_charts.py).
+
 ## Learn more
 
 - [PyRolyze documentation](https://github.com/owebeeone/pyrolyze/tree/main/docs/user)
