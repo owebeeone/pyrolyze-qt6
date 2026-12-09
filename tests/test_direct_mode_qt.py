@@ -394,3 +394,171 @@ def test_qt_direct_grip_integration_and_cleanup() -> None:
         """,
         extra_pythonpath=[grip_py_src, grip_pyrolyze_src],
     )
+
+
+def test_qt_direct_native_fault_closes_the_root() -> None:
+    _run_qt_direct(
+        """
+        import textwrap
+        from PySide6.QtWidgets import QLabel
+
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_qt6.native_host import mount_root
+
+        SOURCE = textwrap.dedent('''
+            #@pyrolyze
+            from pyrolyze.api import pyrolyze, use_state
+            from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+            @pyrolyze
+            def app(ctrl):
+                v, set_v = use_state(0)
+                ctrl["set_v"] = set_v
+                with Qt.CQMainWindow(windowTitle="w"):
+                    Qt.CQLabel(f"v:{v}", objectName="lbl")
+        ''').lstrip()
+        ns = load_transformed_namespace(SOURCE, module_name="qt_direct_fault_mod")
+        ctrl = {"fault": False}
+        root = mount_root(ns["app"], ctrl)
+        store = root.context.app_context_store
+        engine = root.context.engine
+        original_patch = engine.direct_patch_props
+
+        def faulty_patch(node, kind, props):
+            if ctrl["fault"]:
+                raise RuntimeError("forced native fault")
+            return original_patch(node, kind, props)
+
+        engine.direct_patch_props = faulty_patch
+        try:
+            ctrl["set_v"](1)
+            for _ in range(5):
+                root.host.app.processEvents()
+            assert root.widget.findChild(QLabel, "lbl").text() == "v:1"
+
+            ctrl["fault"] = True
+            ctrl["set_v"](2)
+            for _ in range(5):
+                root.host.app.processEvents()
+            assert root.context.retired_on_fault
+            assert root.closed
+            assert store._closed
+            assert root.host.root_node is None
+            assert root.widget is None
+        finally:
+            root.close()
+        """
+    )
+
+
+def test_qt_direct_layout_direction_flip_keeps_child_state() -> None:
+    _run_qt_direct(
+        """
+        import textwrap
+        from PySide6.QtWidgets import QBoxLayout, QLabel
+
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_qt6.native_host import mount_root
+
+        SOURCE = textwrap.dedent('''
+            #@pyrolyze
+            from PySide6.QtWidgets import QBoxLayout
+            from pyrolyze.api import pyrolyze, use_state
+            from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+            @pyrolyze
+            def counter(name, ctrl):
+                n, set_n = use_state(0)
+                ctrl["set_" + name] = set_n
+                Qt.CQLabel(f"{name}:{n}", objectName=name)
+
+            @pyrolyze
+            def app(ctrl):
+                horizontal, set_horizontal = use_state(False)
+                ctrl["set_horizontal"] = set_horizontal
+                direction = (
+                    QBoxLayout.Direction.LeftToRight
+                    if horizontal
+                    else QBoxLayout.Direction.TopToBottom
+                )
+                with Qt.CQWidget(objectName="host_widget"):
+                    with Qt.CQBoxLayout(direction, objectName="swap_layout"):
+                        counter("first", ctrl)
+                        with Qt.CQWidget(objectName="nested"):
+                            with Qt.CQBoxLayout(QBoxLayout.Direction.TopToBottom):
+                                counter("second", ctrl)
+        ''').lstrip()
+        ns = load_transformed_namespace(SOURCE, module_name="qt_direct_flip_state_mod")
+        ctrl = {}
+        root = mount_root(ns["app"], ctrl)
+
+        def pump():
+            for _ in range(5):
+                root.host.app.processEvents()
+
+        try:
+            host_w = root.widget
+            ctrl["set_first"](5)
+            ctrl["set_second"](7)
+            pump()
+            old_layout = host_w.layout()
+            assert host_w.findChild(QLabel, "first").text() == "first:5"
+
+            ctrl["set_horizontal"](True)
+            pump()
+            new_layout = host_w.layout()
+            assert new_layout is not old_layout
+            assert new_layout.direction() == QBoxLayout.Direction.LeftToRight
+            assert new_layout.count() == 2
+            labels = {lbl.objectName(): lbl.text() for lbl in host_w.findChildren(QLabel)}
+            assert labels == {"first": "first:5", "second": "second:7"}, labels
+
+            # The preserved hooks are still live.
+            ctrl["set_first"](6)
+            pump()
+            assert host_w.findChild(QLabel, "first").text() == "first:6"
+        finally:
+            root.close()
+        """
+    )
+
+
+def test_qt_invalid_runtime_mode_allocates_no_host() -> None:
+    env = dict(os.environ)
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    env["PYROLYZE_RUNTIME_MODE"] = "bogus"
+    script = textwrap.dedent(
+        """
+        import textwrap
+        from PySide6.QtWidgets import QApplication
+
+        from pyrolyze.compiler import load_transformed_namespace
+        import pyrolyze_qt6.native_host as native_host
+
+        SOURCE = textwrap.dedent('''
+            #@pyrolyze
+            from pyrolyze.api import pyrolyze
+            from pyrolyze_qt6.generated_library import PySide6UiLibrary as Qt
+
+            @pyrolyze
+            def app():
+                Qt.CQLabel("x")
+        ''').lstrip()
+        ns = load_transformed_namespace(SOURCE, module_name="qt_bad_mode_mod")
+        created = []
+        original_create_host = native_host.create_host
+        native_host.create_host = lambda: created.append(1) or original_create_host()
+        try:
+            native_host.mount_root(ns["app"])
+        except ValueError as exc:
+            assert "PYROLYZE_RUNTIME_MODE" in str(exc)
+        else:
+            raise AssertionError("expected ValueError")
+        assert created == []
+        assert QApplication.instance() is None
+        """
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script], env=env, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, f"--- stdout ---\n{result.stdout}\n--- stderr ---\n{result.stderr}"

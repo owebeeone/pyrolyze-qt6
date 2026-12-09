@@ -265,11 +265,13 @@ def mount_root(
             f"component {getattr(component, '__name__', repr(component))} "
             "was not compiled by PyRolyze"
         )
+    # Resolve (and validate) the runtime mode before allocating a host.
+    direct = is_direct_mode()
     target_host = host if host is not None else create_host()
     store = AppContextStore(host_app=target_host.app)
     if configure_store is not None:
         configure_store(store)
-    if is_direct_mode():
+    if direct:
         def on_root_replaced(replaced: MountedMountableNode) -> None:
             if target_host.root_node is None:
                 target_host.root_node = target_host.engine._to_widget_node(replaced)
@@ -287,6 +289,8 @@ def mount_root(
         )
         root = QtRoot(host=target_host, context=context, poster=QtUiPoster.instance())
         context.set_flush_poster(root.post_flush)
+        # A native fault retires the context; close the root with it.
+        context.set_on_retired(root.close)
         try:
             mounted = context.mount(component, *args)
             target_host.root_node = target_host.engine._to_widget_node(mounted)
