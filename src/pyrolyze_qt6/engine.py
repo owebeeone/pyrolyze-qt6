@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
@@ -85,6 +85,16 @@ class _PySide6MountableEngine(MountableEngine):
     def _apply_method(self, mountable: object, method: UiMethodSpec, args: tuple[Any, ...]) -> None:
         with self._engine_write(mountable):
             super()._apply_method(mountable, method, args)
+
+    def _dispose_deferred(self, mountables: list[object]) -> None:
+        _dispose_qt_batch(mountables)
+
+    def _dispose_node_subtree(self, node: MountedMountableNode) -> None:
+        if self._deferred_disposals:
+            super()._dispose_node_subtree(node)
+            return
+        with self.direct_defer_disposals():
+            super()._dispose_node_subtree(node)
 
     def _apply_child_mount_states(
         self,
@@ -510,6 +520,28 @@ def _release_replaced_widget_layout(
             if key in mount_states or not _is_set_layout_state(state)
         },
     )
+
+
+def _dispose_qt_batch(mountables: Sequence[object]) -> None:
+    """Dispose a batch of Qt objects in O(N) without O(N^2) per-child setParent(None)."""
+    disposing_ids = {id(m) for m in mountables if isinstance(m, QObject)}
+    if not disposing_ids:
+        return
+
+    def _has_disposing_ancestor(obj: QObject) -> bool:
+        parent = obj.parent()
+        while parent is not None:
+            if id(parent) in disposing_ids:
+                return True
+            parent = parent.parent()
+        return False
+
+    for mountable in mountables:
+        if not isinstance(mountable, QObject) or not shiboken6.isValid(mountable):
+            continue
+        if _has_disposing_ancestor(mountable):
+            continue
+        _dispose_widget(mountable)
 
 
 def _dispose_widget(mountable: object) -> None:
