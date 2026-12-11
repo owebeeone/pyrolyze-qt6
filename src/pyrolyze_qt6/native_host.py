@@ -275,6 +275,17 @@ class QtRoot:
                 self.host.close()
 
 
+def _configure_authored_mounts(store: AppContextStore, engine: Any) -> None:
+    try:
+        from pyrolyze.runtime.authored_mounts import AUTHORED_MOUNT_ENGINE, AUTHORED_MOUNT_ROOT_LIMIT
+    except ModuleNotFoundError as error:
+        if error.name != "pyrolyze.runtime.authored_mounts":
+            raise
+        return
+    store.provide(AUTHORED_MOUNT_ENGINE, engine)
+    store.provide(AUTHORED_MOUNT_ROOT_LIMIT, 1)
+
+
 def mount_root(
     component: Any,
     *args: Any,
@@ -297,6 +308,7 @@ def mount_root(
     direct = is_direct_mode()
     target_host = host if host is not None else create_host()
     store = AppContextStore(host_app=target_host.app)
+    _configure_authored_mounts(store, target_host.engine._engine)
     if configure_store is not None:
         configure_store(store)
     if direct:
