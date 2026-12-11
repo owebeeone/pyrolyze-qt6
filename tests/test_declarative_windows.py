@@ -178,12 +178,17 @@ from pyrolyze.windows import Window, child_windows
 @pyrolyze
 def app(probe):
     guard_close, set_guard_close = use_state(True)
+    min_width, set_min_width = use_state(300)
     probe["set_guard_close"] = set_guard_close
+    probe["set_min_width"] = set_min_width
 
     def request_close():
         probe["close_requests"] += 1
 
-    with Window("Standalone", on_close_requested=request_close if guard_close else None):
+    with Window(
+        "Standalone", min_width=min_width, min_height=220,
+        on_close_requested=request_close if guard_close else None,
+    ):
         with mount(child_windows):
             Window("Owned")
 """,
@@ -206,6 +211,14 @@ try:
     assert root.windows == (root.widget,)
     root.host.show()
     assert visible_titles() == {"Standalone", "Owned"}
+    assert (root.widget.minimumWidth(), root.widget.minimumHeight()) == (300, 220)
+    probe["set_min_width"](520)
+    flush()
+    assert root.widget.width() >= 520
+    assert (root.widget.minimumWidth(), root.widget.minimumHeight()) == (520, 220)
+    probe["set_min_width"](0)
+    flush()
+    assert (root.widget.minimumWidth(), root.widget.minimumHeight()) == (0, 220)
 
     assert not root.widget.close()
     flush()

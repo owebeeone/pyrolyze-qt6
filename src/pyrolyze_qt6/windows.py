@@ -37,6 +37,12 @@ class QtWindow(QMainWindow):
     def set_height(self, height: int) -> None:
         self.resize(self.width(), height)
 
+    def set_min_width(self, width: int) -> None:
+        self.setMinimumWidth(width)
+
+    def set_min_height(self, height: int) -> None:
+        self.setMinimumHeight(height)
+
     def set_center(self, center: bool) -> None:
         if center and self.isVisible():
             self._center_on_screen()
