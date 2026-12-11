@@ -282,3 +282,73 @@ def test_qt_authored_container_root_switch_keeps_body(mode: str) -> None:
         """,
         mode,
     )
+
+
+@pytest.mark.parametrize("mode", _MODES)
+@pytest.mark.parametrize("reverse", [False, True])
+def test_qt_swaps_authored_and_ordinary_contributions_in_one_update(mode: str, reverse: bool) -> None:
+    script = """
+    from pyrolyze.compiler import load_transformed_namespace
+    from pyrolyze_qt6.native_host import mount_root
+
+    SOURCE = '''
+    #@pyrolyze
+    from pyrolyze.api import pyrolyze, use_state
+    from pyrolyze_qt6 import PySide6UiLibrary as Qt
+
+    @pyrolyze
+    def panel(control):
+        moved, set_moved = use_state(False)
+        control["panel"] = set_moved
+        if moved:
+            Qt.CQLabel("panel", objectName="panel")
+        else:
+            Qt.CQStatusBar(objectName="panel")
+        Qt.CQMenuBar(objectName="menu", nativeMenuBar=False)
+
+    @pyrolyze
+    def plain(control):
+        moved, set_moved = use_state(False)
+        control["plain"] = set_moved
+        if moved:
+            Qt.CQStatusBar(objectName="plain")
+        else:
+            Qt.CQLabel("plain", objectName="plain")
+
+    @pyrolyze
+    def app(control):
+        with Qt.CQMainWindow():
+            with panel(control):
+                pass
+            plain(control)
+    '''
+
+    control = {}
+    app = load_transformed_namespace(SOURCE, module_name="authored_qt_roles")["app"]
+    root = mount_root(app, control)
+    try:
+        window = root.widget
+        assert window.centralWidget().objectName() == "plain"
+        assert window.statusBar().objectName() == "panel"
+        setters = [control["panel"], control["plain"]]
+        for setter in setters[::ORDER]:
+            setter(True)
+        root.context.run_pending_invalidations()
+        root.reconcile()
+        assert root.widget is window
+        assert window.centralWidget().objectName() == "panel"
+        assert window.statusBar().objectName() == "plain"
+        control["panel"](False)
+        try:
+            root.context.run_pending_invalidations()
+        except ValueError as error:
+            assert "max_children=1" in str(error)
+        else:
+            raise AssertionError("both status bars were accepted")
+        assert root.widget is window
+        assert window.centralWidget().objectName() == "panel"
+        assert window.statusBar().objectName() == "plain"
+    finally:
+        root.close()
+    """
+    _run_qt(script.replace("ORDER", "-1" if reverse else "1"), mode)
