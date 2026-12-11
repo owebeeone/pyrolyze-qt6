@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections import ChainMap
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Mapping
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QTimer
@@ -21,7 +22,12 @@ from pyrolyze.backends.model import (
     UiWidgetSpec,
 )
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode, MountableNodeKey
+
 from .box_layout import reconcile_box_layout_children
+from .windows import WINDOW_SPECS, QtWindow, is_window_set
+
+if TYPE_CHECKING:
+    from pyrolyze.backends.windows import WindowSet
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +42,7 @@ class MountedWidgetNode:
     key: WidgetNodeKey
     element: UIElement
     spec: UiWidgetSpec
-    widget: QWidget
+    widget: QWidget | WindowSet
     effective_props: dict[str, Any] = field(default_factory=dict)
     _mountable_node: MountedMountableNode | None = field(default=None, repr=False)
 
@@ -131,7 +137,7 @@ class _PySide6MountableEngine(MountableEngine):
 class PySide6WidgetEngine:
     def __init__(self, widget_specs: Mapping[str, UiWidgetSpec]):
         self._engine = _PySide6MountableEngine(
-            widget_specs,
+            ChainMap(widget_specs, WINDOW_SPECS),
             read_current_prop_value=self._read_current_prop_value,
             connect_event_signal=self._connect_event_signal,
             capture_placement=_capture_widget_placement,
@@ -184,8 +190,8 @@ class PySide6WidgetEngine:
 
     def _to_widget_node(self, mounted: MountedMountableNode) -> MountedWidgetNode:
         widget = mounted.mountable
-        if not isinstance(widget, QWidget):
-            raise TypeError(f"{type(widget).__name__} is not a QWidget")
+        if not isinstance(widget, QWidget) and not is_window_set(widget):
+            raise TypeError(f"{type(widget).__name__} is not a QWidget or window root")
         return MountedWidgetNode(
             key=WidgetNodeKey(
                 slot_id=mounted.key.slot_id,
@@ -205,8 +211,8 @@ class PySide6WidgetEngine:
         mounted: MountedMountableNode,
     ) -> None:
         widget = mounted.mountable
-        if not isinstance(widget, QWidget):
-            raise TypeError(f"{type(widget).__name__} is not a QWidget")
+        if not isinstance(widget, QWidget) and not is_window_set(widget):
+            raise TypeError(f"{type(widget).__name__} is not a QWidget or window root")
         node.key = WidgetNodeKey(
             slot_id=mounted.key.slot_id,
             call_site_id=mounted.key.call_site_id,
@@ -553,6 +559,8 @@ def _dispose_qt_batch(mountables: Sequence[object]) -> None:
 def _dispose_widget(mountable: object) -> None:
     if not isinstance(mountable, QObject) or not shiboken6.isValid(mountable):
         return
+    if isinstance(mountable, QtWindow):
+        mountable.close_from_runtime()
     if isinstance(mountable, QWidget):
         mountable.hide()
         mountable.setParent(None)

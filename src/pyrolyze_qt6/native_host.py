@@ -6,7 +6,7 @@ import logging
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Sequence
+from typing import Any, ClassVar, Sequence, cast
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
@@ -23,6 +23,7 @@ from pyrolyze.runtime import (
 )
 from pyrolyze_qt6.engine import MountedWidgetNode, PySide6WidgetEngine
 from pyrolyze_qt6.generated_library import PySide6UiLibrary
+from pyrolyze_qt6.windows import QtWindow, is_window_set
 
 
 @dataclass(slots=True)
@@ -33,12 +34,34 @@ class NativePySide6Host:
     root_widget: QWidget | None = None
     _shown: bool = False
 
+    @property
+    def windows(self) -> tuple[QWidget, ...]:
+        if self.root_node is not None and is_window_set(self.root_node.widget):
+            return cast(tuple[QWidget, ...], self.root_node.widget.windows)
+        return (self.root_widget,) if self.root_widget is not None else ()
+
+    def _sync_root_widget(self) -> None:
+        assert self.root_node is not None
+        previous_widget = self.root_widget
+        mountable = self.root_node.widget
+        self.root_widget = mountable if isinstance(mountable, QWidget) else None
+        retained_window = isinstance(mountable, QtWindow) and mountable is previous_widget
+        if self._shown and not retained_window:
+            self.show()
+
     def show(self) -> None:
+        if self.root_node is not None and is_window_set(self.root_node.widget):
+            self._shown = True
+            self.root_node.widget.show()
+            return
         widget = self.root_widget
         if widget is None:
             raise RuntimeError("native PySide6 host has no mounted root widget")
         self._shown = True
-        widget.show()
+        if isinstance(widget, QtWindow):
+            widget.present()
+        else:
+            widget.show()
         _show_attached_window_chrome(widget)
 
     def exec(self) -> int:
@@ -62,7 +85,10 @@ class NativePySide6Host:
                 self.engine.unmount(root_node)
         finally:
             if shown and widget is not None and isValid(widget):
-                widget.close()
+                if isinstance(widget, QtWindow):
+                    widget.close_from_runtime()
+                else:
+                    widget.close()
 
 
 def create_host() -> NativePySide6Host:
@@ -96,10 +122,7 @@ def reconcile_window_content(
             slot_id=element.slot_id,
             call_site_id=element.call_site_id,
         )
-    host.root_widget = host.root_node.widget
-    if host._shown and host.root_widget is not None:
-        host.root_widget.show()
-        _show_attached_window_chrome(host.root_widget)
+    host._sync_root_widget()
     return host.root_node
 
 
@@ -191,6 +214,11 @@ class QtRoot:
     def widget(self) -> QWidget | None:
         return self.host.root_widget
 
+    @property
+    def windows(self) -> tuple[QWidget, ...]:
+        """Top-level native Qt windows owned by this PyRolyze root."""
+        return self.host.windows
+
     def reconcile(self) -> None:
         if self._is_direct:
             return
@@ -277,10 +305,7 @@ def mount_root(
                 target_host.root_node = target_host.engine._to_widget_node(replaced)
             else:
                 target_host.engine._sync_widget_node(target_host.root_node, replaced)
-            target_host.root_widget = target_host.root_node.widget
-            if target_host._shown and target_host.root_widget is not None:
-                target_host.root_widget.show()
-                _show_attached_window_chrome(target_host.root_widget)
+            target_host._sync_root_widget()
 
         context = DirectRenderContext(
             engine=target_host.engine._engine,
@@ -294,7 +319,7 @@ def mount_root(
         try:
             mounted = context.mount(component, *args)
             target_host.root_node = target_host.engine._to_widget_node(mounted)
-            target_host.root_widget = target_host.root_node.widget
+            target_host._sync_root_widget()
         except BaseException:
             root.close()
             raise
