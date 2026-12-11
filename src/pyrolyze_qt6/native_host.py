@@ -33,6 +33,7 @@ class NativePySide6Host:
     root_node: MountedWidgetNode | None = None
     root_widget: QWidget | None = None
     _shown: bool = False
+    _root_is_empty: bool = False
 
     @property
     def windows(self) -> tuple[QWidget, ...]:
@@ -42,6 +43,7 @@ class NativePySide6Host:
 
     def _sync_root_widget(self) -> None:
         assert self.root_node is not None
+        self._root_is_empty = False
         previous_widget = self.root_widget
         mountable = self.root_node.widget
         self.root_widget = mountable if isinstance(mountable, QWidget) else None
@@ -49,7 +51,15 @@ class NativePySide6Host:
         if self._shown and not retained_window:
             self.show()
 
+    def _clear_application_root(self) -> None:
+        self.root_node = None
+        self.root_widget = None
+        self._root_is_empty = True
+
     def show(self) -> None:
+        if self._root_is_empty:
+            self._shown = True
+            return
         if self.root_node is not None and is_window_set(self.root_node.widget):
             self._shown = True
             self.root_node.widget.show()
@@ -80,6 +90,7 @@ class NativePySide6Host:
         self.root_node = None
         self.root_widget = None
         self._shown = False
+        self._root_is_empty = False
         try:
             if root_node is not None:
                 self.engine.unmount(root_node)
@@ -204,6 +215,7 @@ class QtRoot:
     context: RenderContext | DirectRenderContext
     poster: QtUiPoster
     closed: bool = False
+    _allow_empty_root: bool = field(default=False, init=False)
     _flush_depth: int = field(default=0, init=False, repr=False)
 
     @property
@@ -223,7 +235,14 @@ class QtRoot:
         if self._is_direct:
             return
         assert isinstance(self.context, RenderContext)
-        reconcile_window_content(self.host, self.context.committed_ui())
+        elements = self.context.committed_ui()
+        if self._allow_empty_root and not elements:
+            previous = self.host.root_node
+            if previous is not None:
+                self.host._clear_application_root()
+                self.host.engine.unmount(previous)
+            return
+        reconcile_window_content(self.host, elements)
 
     def post_flush(self, flush: Callable[[], None]) -> None:
         def run() -> None:
@@ -291,12 +310,16 @@ def mount_root(
     *args: Any,
     configure_store: Callable[[AppContextStore], None] | None = None,
     host: NativePySide6Host | None = None,
+    allow_empty_root: bool = False,
 ) -> QtRoot:
     """Mount ``component(*args)`` as a root in a native Qt host.
 
     The returned :class:`QtRoot` exposes the root ``widget`` and ``close()``.
     ``configure_store`` (if provided) is called on the ``AppContextStore``
     before the initial mount so callers can install sessions (such as GRIP).
+    Set ``allow_empty_root=True`` to permit an empty render after the initial
+    mount, so a later update can mount a new window. The QApplication's
+    quit-on-last-window policy still applies.
     """
     meta = getattr(component, "_pyrolyze_meta", None)
     if not isinstance(meta, ComponentMetadata) or meta._func is None:
@@ -306,6 +329,12 @@ def mount_root(
         )
     # Resolve (and validate) the runtime mode before allocating a host.
     direct = is_direct_mode()
+    empty_root_key = None
+    if allow_empty_root:
+        try:
+            from pyrolyze.runtime.authored_mounts import ON_APPLICATION_ROOT_EMPTIED as empty_root_key
+        except ImportError as error:
+            raise RuntimeError("allow_empty_root requires a Pyrolyze runtime with empty root support") from error
     target_host = host if host is not None else create_host()
     store = AppContextStore(host_app=target_host.app)
     _configure_authored_mounts(store, target_host.engine._engine)
@@ -332,6 +361,8 @@ def mount_root(
             mounted = context.mount(component, *args)
             target_host.root_node = target_host.engine._to_widget_node(mounted)
             target_host._sync_root_widget()
+            if empty_root_key is not None:
+                store.provide(empty_root_key, target_host._clear_application_root)
         except BaseException:
             root.close()
             raise
@@ -347,6 +378,9 @@ def mount_root(
         root_dirty_state = dirtyof(**{name: False for name in meta.param_names})
         context_tx.mount(lambda: meta._func(context_tx, root_dirty_state, *args))
         root.reconcile()
+        if empty_root_key is not None:
+            store.provide(empty_root_key, target_host._clear_application_root)
+            root._allow_empty_root = True
     except BaseException:
         root.close()
         raise

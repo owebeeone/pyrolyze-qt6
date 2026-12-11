@@ -20,6 +20,11 @@ def test_standalone_portable_window_owns_children_and_allows_native_close(mode: 
     _run(mode, _STANDALONE)
 
 
+@pytest.mark.parametrize("mode", ["transactional", "direct"])
+def test_empty_root_is_opt_in_and_can_reopen_during_event_loop(mode: str) -> None:
+    _run(mode, _EMPTY_ROOT)
+
+
 def _run(mode: str, source: str) -> None:
     result = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(source)],
@@ -30,6 +35,94 @@ def _run(mode: str, source: str) -> None:
         timeout=25,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+_EMPTY_ROOT = '''
+from PySide6.QtCore import QTimer
+from shiboken6 import isValid
+
+from pyrolyze.compiler import load_transformed_namespace
+from pyrolyze_qt6.native_host import mount_root
+
+source = """
+from pyrolyze.api import pyrolyze, use_effect, use_state
+from pyrolyze.windows import Window
+
+def observe(events):
+    events.append("app mounted")
+    return lambda: events.append("app unmounted")
+
+@pyrolyze
+def panel(events):
+    Window("Conditional", on_unmount=lambda _window: events.append("window unmounted"))
+
+@pyrolyze
+def app(controls, events, initially_open):
+    opened, set_opened = use_state(initially_open)
+    controls["set_opened"] = set_opened
+    use_effect(lambda: observe(events), deps=())
+    if opened:
+        with panel(events):
+            pass
+"""
+app = load_transformed_namespace(source, module_name="qt_empty_root")["app"]
+
+controls = {}
+root = mount_root(app, controls, [], True)
+try:
+    controls["set_opened"](False)
+    try:
+        root.context.run_pending_invalidations()
+        root.reconcile()
+    except ValueError as error:
+        assert "received 0" in str(error)
+    else:
+        raise AssertionError("empty render accepted without the flag")
+finally:
+    root.close()
+
+try:
+    mount_root(app, {}, [], False, allow_empty_root=True)
+except ValueError as error:
+    assert "received 0" in str(error)
+else:
+    raise AssertionError("the flag allowed an empty initial mount")
+
+events = []
+root = mount_root(app, controls, events, True, allow_empty_root=True)
+root.host.app.setQuitOnLastWindowClosed(False)
+original = root.widget
+setter = controls["set_opened"]
+
+def remove():
+    assert original.isVisible()
+    setter(False)
+    QTimer.singleShot(35, reopen)
+
+def reopen():
+    assert root.windows == () and root.widget is None and not root.closed
+    assert not isValid(original) or not original.isVisible()
+    assert events == ["app mounted", "window unmounted"]
+    setter(True)
+    QTimer.singleShot(35, finish)
+
+def finish():
+    assert root.widget is not original and root.widget.isVisible()
+    assert events == ["app mounted", "window unmounted"]
+    root.host.app.exit(0)
+
+watchdog = QTimer()
+watchdog.setSingleShot(True)
+watchdog.timeout.connect(lambda: root.host.app.exit(1))
+try:
+    QTimer.singleShot(0, remove)
+    watchdog.start(2000)
+    assert root.host.exec() == 0
+finally:
+    watchdog.stop()
+    root.close()
+assert events == ["app mounted", "window unmounted", "app unmounted", "window unmounted"]
+'''
 
 
 _SCENARIO = '''
