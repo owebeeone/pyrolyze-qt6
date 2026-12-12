@@ -6,8 +6,8 @@ from dataclasses import dataclass, field
 from functools import partial
 
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
-from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QTabWidget, QWidget
+from PySide6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
+from PySide6.QtWidgets import QStyle, QTabBar, QTabWidget, QWidget
 from shiboken6 import isValid
 
 from pyrolyze.api import advertise_mount, default, keyed, mount_key, pyrolyze, use_effect, use_memo
@@ -67,7 +67,12 @@ class _PaneSelection(QObject):
 
     def eventFilter(self, receiver: QObject, event: QEvent) -> bool:
         widget = self.widget
-        if widget is None or not isinstance(event, QKeyEvent) or event.type() != QEvent.Type.KeyPress:
+        if widget is None:
+            return False
+        bar = widget.tabBar()
+        if receiver is bar and isinstance(event, (QMouseEvent, QWheelEvent)):
+            return self._pointer_input(widget, bar, event)
+        if not isinstance(event, QKeyEvent) or event.type() != QEvent.Type.KeyPress:
             return False
         step = self._navigation_step(widget, receiver, event)
         if step == 0 or widget.count() <= 1:
@@ -78,6 +83,32 @@ class _PaneSelection(QObject):
                 if self.pick(index):
                     widget.setCurrentIndex(index)
                 break
+        return True
+
+    def _pointer_input(self, widget: QTabWidget, bar: QTabBar, event: QMouseEvent | QWheelEvent) -> bool:
+        previous = widget.currentIndex()
+        if isinstance(event, QWheelEvent):
+            bar.wheelEvent(event)
+            tab_clicked = None
+        else:
+            kind = event.type()
+            if (event.button() != Qt.MouseButton.LeftButton
+                    or kind not in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)):
+                return False
+            activation = bar.style().styleHint(QStyle.StyleHint.SH_TabBar_SelectMouseType, None, bar)
+            if kind.value != activation:
+                return False
+            tab_clicked = bar.tabAt(event.position().toPoint())
+            if tab_clicked < 0 or not bar.isTabEnabled(tab_clicked):
+                return False
+            if kind == QEvent.Type.MouseButtonPress:
+                bar.mousePressEvent(event)
+            else:
+                bar.mouseReleaseEvent(event)
+
+        current = widget.currentIndex()
+        if (current != previous or current == tab_clicked) and not self.pick(current):
+            widget.setCurrentIndex(previous)
         return True
 
     @staticmethod
@@ -129,12 +160,11 @@ def _TabContents(workbench: Workbench, tab: Tab) -> None:
 @pyrolyze
 def _Pane(workbench: Workbench, region: Region) -> None:
     selection = use_memo(lambda: _PaneSelection(workbench, region.id), deps=(workbench, region.id))
-    use_effect(lambda: selection.apply_after_attachment(region.selected), deps=(selection, region.selected))
+    use_effect(lambda: selection.apply_after_attachment(region.selected), deps=(selection, region.tabs, region.selected))
     with Q.CQTabWidget(
         objectName=region.id,
         on_mount=selection.mount,
         on_unmount=selection.unmount,
-        on_tabBarClicked=selection.pick,
     ):
         for tab in keyed(region.tabs, key=lambda tab: tab.id):
             with Q.CQWidget(windowTitle=tab.title, on_mount=partial(_identify, tab)):

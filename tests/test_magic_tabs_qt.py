@@ -12,7 +12,7 @@ import pytest
 
 @pytest.mark.parametrize("case", [
     "round_trip", "replace_workbench", "no_outlet", "replace_float",
-    "native_selection", "shutdown_docked", "shutdown_floating",
+    "native_selection", "pointer_selection", "reapply_selection", "shutdown_docked", "shutdown_floating",
 ])
 def test_inspector_tab_lifetime_across_qt_hosts(case: str) -> None:
     result = subprocess.run(
@@ -27,9 +27,10 @@ def test_inspector_tab_lifetime_across_qt_hosts(case: str) -> None:
 
 
 _HARNESS = '''
-from PySide6.QtCore import QCoreApplication, QEvent, QTimer, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QTimer, Qt
+from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QProxyStyle, QStyle, QTabWidget, QWidget
 
 from pyrolyze.compiler import load_transformed_namespace
 from pyrolyze.magic_tabs import Applied, Rejected, TabBinding, Workbench, WorkbenchDisposed
@@ -305,6 +306,91 @@ try:
 finally:
     root.close()
 ''',
+    "pointer_selection": '''
+class WheelStyle(QProxyStyle):
+    def styleHint(self, hint, *args):
+        if hint == QStyle.StyleHint.SH_TabBar_AllowWheelScrolling:
+            return 1
+        return super().styleHint(hint, *args)
+
+show()
+try:
+    first = open_inspector("first")
+    second = open_inspector("second")
+    flush()
+    managed = pane("left")
+    stock = QTabWidget()
+    stock.addTab(QWidget(), "first")
+    stock.addTab(QWidget(), "second")
+    stock.setCurrentIndex(1)
+    stock.show()
+    flush()
+    before = desk.snapshot
+    for tabs in (stock, managed):
+        bar = tabs.tabBar()
+        style = WheelStyle()
+        style.setParent(bar)
+        bar.setStyle(style)
+        QTest.mouseClick(bar, Qt.MouseButton.RightButton, pos=bar.tabRect(0).center())
+        flush()
+        assert tabs.currentIndex() == 1
+    assert desk.snapshot is before
+
+    for tabs in (stock, managed):
+        bar = tabs.tabBar()
+        point = bar.tabRect(1).center()
+        wheel = QWheelEvent(QPointF(point), QPointF(bar.mapToGlobal(point)), QPoint(), QPoint(0, 120),
+                            Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                            Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(bar, wheel)
+        flush()
+        assert tabs.currentIndex() == 0
+    assert desk.snapshot.regions[0].selected == first and desk.snapshot.active == first
+    assert desk.snapshot.revision == before.revision + 1
+
+    desk.select(second)
+    revision = desk.snapshot.revision
+    flush()
+    assert managed.currentIndex() == 1 and desk.snapshot.revision == revision
+
+    toolbar_tab = open_inspector("right", "right")
+    flush()
+    assert desk.snapshot.active == toolbar_tab
+    QTest.mouseClick(managed.tabBar(), Qt.MouseButton.LeftButton, pos=managed.tabBar().tabRect(1).center())
+    assert desk.snapshot.active == second
+finally:
+    root.close()
+''',
+    "reapply_selection": '''
+show()
+try:
+    first = open_inspector("first")
+    second = open_inspector("second")
+    desk.select(first)
+    flush()
+    tabs = pane("left")
+    assert tabs.currentWidget().findChild(QLabel, "inspector-context").text() == "first"
+
+    desk.move(first, region="left")
+    before = desk.snapshot
+    flush()
+    assert before.regions[0].tabs[0].id == second
+    assert tabs.currentWidget().findChild(QLabel, "inspector-context").text() == "first"
+    assert desk.snapshot is before and before.active == first
+
+    third = open_inspector("third")
+    flush()
+    desk.move(second, region="right")
+    before = desk.snapshot
+    bar = tabs.tabBar()
+    QTest.mouseClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(0).center())
+    flush()
+    assert tabs.currentWidget().findChild(QLabel, "inspector-context").text() == "third"
+    assert desk.snapshot is before and before.regions[0].selected == third
+finally:
+    root.close()
+''',
+
 }
 _shutdown = '''
 show()
