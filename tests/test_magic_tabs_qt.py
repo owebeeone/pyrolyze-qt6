@@ -12,7 +12,8 @@ import pytest
 
 @pytest.mark.parametrize("case", [
     "round_trip", "replace_workbench", "no_outlet", "replace_float",
-    "native_selection", "pointer_selection", "reapply_selection", "shutdown_docked", "shutdown_floating",
+    "native_selection", "pointer_selection", "cancel_pointer", "reapply_selection",
+    "shutdown_docked", "shutdown_floating",
 ])
 def test_inspector_tab_lifetime_across_qt_hosts(case: str) -> None:
     result = subprocess.run(
@@ -30,7 +31,7 @@ _HARNESS = '''
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QTimer, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QProxyStyle, QStyle, QTabWidget, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QProxyStyle, QStyle, QStyleFactory, QTabWidget, QWidget
 
 from pyrolyze.compiler import load_transformed_namespace
 from pyrolyze.magic_tabs import Applied, Rejected, TabBinding, Workbench, WorkbenchDisposed
@@ -358,6 +359,44 @@ try:
     assert desk.snapshot.active == toolbar_tab
     QTest.mouseClick(managed.tabBar(), Qt.MouseButton.LeftButton, pos=managed.tabBar().tabRect(1).center())
     assert desk.snapshot.active == second
+finally:
+    root.close()
+''',
+    "cancel_pointer": '''
+class ReleaseStyle(QProxyStyle):
+    def styleHint(self, hint, *args):
+        if hint == QStyle.StyleHint.SH_TabBar_SelectMouseType:
+            return QEvent.Type.MouseButtonRelease.value
+        return super().styleHint(hint, *args)
+
+show()
+try:
+    open_inspector("first")
+    second = open_inspector("second")
+    right = open_inspector("right", "right")
+    flush()
+    tabs = pane("left")
+    bar = tabs.tabBar()
+    style = QStyleFactory.create("macOS") or ReleaseStyle()
+    style.setParent(bar)
+    bar.setStyle(style)
+    assert tabs.currentIndex() == 1
+    before = desk.snapshot
+    assert before.active == right
+    left = Qt.MouseButton.LeftButton
+    source = bar.tabRect(0).center()
+    target = bar.tabRect(1).center()
+
+    QTest.mousePress(bar, left, pos=source)
+    QTest.mouseMove(bar, target)
+    QTest.mouseRelease(bar, left, pos=target)
+    flush()
+    assert desk.snapshot is before and tabs.currentIndex() == 1
+
+    QTest.mouseClick(bar, left, pos=target)
+    flush()
+    assert desk.snapshot.revision == before.revision + 1 and desk.snapshot.active == second
+    assert tabs.currentIndex() == 1
 finally:
     root.close()
 ''',

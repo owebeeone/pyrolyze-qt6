@@ -43,6 +43,7 @@ class _PaneSelection(QObject):
         self.region_id = region_id
         self.widget: QTabWidget | None = None
         self.pending: TabId | None = None
+        self._pressed_page: QWidget | None = None
 
     def mount(self, widget: QTabWidget) -> None:
         self.widget = widget
@@ -55,6 +56,7 @@ class _PaneSelection(QObject):
             widget.removeEventFilter(self)
             widget.tabBar().removeEventFilter(self)
             self.widget = None
+            self._pressed_page = None
 
     def pick(self, index: int) -> bool:
         widget = self.widget
@@ -70,6 +72,8 @@ class _PaneSelection(QObject):
         if widget is None:
             return False
         bar = widget.tabBar()
+        if event.type() in (QEvent.Type.Hide, QEvent.Type.UngrabMouse):
+            self._pressed_page = None
         if receiver is bar and isinstance(event, (QMouseEvent, QWheelEvent)):
             return self._pointer_input(widget, bar, event)
         if not isinstance(event, QKeyEvent) or event.type() != QEvent.Type.KeyPress:
@@ -87,27 +91,35 @@ class _PaneSelection(QObject):
 
     def _pointer_input(self, widget: QTabWidget, bar: QTabBar, event: QMouseEvent | QWheelEvent) -> bool:
         previous = widget.currentIndex()
+        activated_page: QWidget | None = None
         if isinstance(event, QWheelEvent):
             bar.wheelEvent(event)
-            tab_clicked = None
         else:
             kind = event.type()
             if (event.button() != Qt.MouseButton.LeftButton
                     or kind not in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)):
                 return False
+            index = bar.tabAt(event.position().toPoint())
+            page = widget.widget(index) if index >= 0 and bar.isTabEnabled(index) else None
+            if kind == QEvent.Type.MouseButtonPress:
+                self._pressed_page = page
+                matching_press = True
+            else:
+                matching_press = page is self._pressed_page
+                self._pressed_page = None
             activation = bar.style().styleHint(QStyle.StyleHint.SH_TabBar_SelectMouseType, None, bar)
-            if kind.value != activation:
-                return False
-            tab_clicked = bar.tabAt(event.position().toPoint())
-            if tab_clicked < 0 or not bar.isTabEnabled(tab_clicked):
+            if kind.value != activation or page is None:
                 return False
             if kind == QEvent.Type.MouseButtonPress:
                 bar.mousePressEvent(event)
             else:
                 bar.mouseReleaseEvent(event)
+            if matching_press:
+                activated_page = page
 
         current = widget.currentIndex()
-        if (current != previous or current == tab_clicked) and not self.pick(current):
+        reactivated = activated_page is not None and widget.widget(current) is activated_page
+        if (current != previous or reactivated) and not self.pick(current):
             widget.setCurrentIndex(previous)
         return True
 
