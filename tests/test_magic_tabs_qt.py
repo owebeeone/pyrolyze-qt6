@@ -11,9 +11,10 @@ import pytest
 
 
 @pytest.mark.parametrize("case", [
+    "splitter", "crowded", "chooser-location",
     "round_trip", "replace_workbench", "no_outlet", "replace_float",
     "native_selection", "pointer_selection", "cancel_pointer", "reapply_selection",
-    "shutdown_docked", "shutdown_floating",
+    "native_drag", "cancel_drag", "edge_split", "tab_chooser", "responsive", "shutdown_docked", "shutdown_floating",
 ])
 def test_inspector_tab_lifetime_across_qt_hosts(case: str) -> None:
     result = subprocess.run(
@@ -29,12 +30,14 @@ def test_inspector_tab_lifetime_across_qt_hosts(case: str) -> None:
 
 _HARNESS = '''
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QTimer, Qt
-from PySide6.QtGui import QWheelEvent
+from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QProxyStyle, QStyle, QStyleFactory, QTabWidget, QWidget
+from PySide6.QtWidgets import (
+    QApplication, QLabel, QMenu, QPushButton, QProxyStyle, QStyle, QStyleFactory, QTabWidget, QToolButton, QWidget,
+)
 
 from pyrolyze.compiler import load_transformed_namespace
-from pyrolyze.magic_tabs import Applied, Rejected, TabBinding, Workbench, WorkbenchDisposed
+from pyrolyze.magic_tabs import Applied, LayoutVariant, PaneGroup, Rejected, TabBinding, Workbench, WorkbenchDisposed
 from pyrolyze_qt6.native_host import mount_root
 
 source = """
@@ -112,7 +115,7 @@ def bind(request):
         events.append(("release", tab_id))
 
     context = {"value": request.descriptor, "mount": mount, "unmount": unmount}
-    return TabBinding("Inspector", ns["inspector"], context=context, release=release)
+    return TabBinding("Inspector", ns["inspector"], context=context, context_label=request.descriptor, release=release)
 
 def on_closed(event):
     reason = "disposed" if isinstance(event, WorkbenchDisposed) else "closed"
@@ -145,9 +148,99 @@ def edit(host):
 def pane(name):
     return window.findChild(QTabWidget, name)
 
+def tab_point(name, index, *, after=False):
+    bar = pane(name).tabBar()
+    rect = bar.tabRect(index)
+    x = rect.right() - 3 if after else rect.left() + 3
+    return bar.mapToGlobal(QPoint(x, rect.center().y()))
+
+def drop_marker():
+    return window.findChild(QWidget, "magic-tabs-drop-marker")
+
+def order(region):
+    return tuple(tab.id for item in desk.snapshot.regions if item.id == region for tab in item.tabs)
+
 '''
 
 _CASES = {
+    "crowded": '''
+show()
+try:
+    window.resize(460, 330)
+    ids = [open_inspector("Same" if i < 2 else "Project " + str(i)) for i in range(14)]
+    flush()
+    left = pane("left")
+    bar = left.tabBar()
+    button = left.findChild(QToolButton, "magic-tabs-chooser")
+    assert button.isVisible() and "14" in button.text()
+    assert "Project 13" in button.toolTip() and "Project 13" in bar.tabToolTip(13)
+    assert bar.tabToolTip(0) != bar.tabToolTip(1)
+    assert bar.rect().intersects(bar.tabRect(13))
+    before = desk.snapshot
+    button.click()
+    flush()
+    menu = left.findChild(QMenu, "magic-tabs-choices")
+    assert len({action.text() for action in menu.actions()}) == 14
+    assert menu.actions()[-1].isChecked()
+    menu.setActiveAction(menu.actions()[1])
+    flush()
+    assert left.currentIndex() == 1 and desk.snapshot is before
+    QTest.keyClick(menu, Qt.Key.Key_Return)
+    flush()
+    assert desk.presentation.active == ids[1] and left.currentIndex() == 1
+    assert bar.rect().intersects(bar.tabRect(1))
+finally:
+    root.close()
+''',
+    "chooser-location": '''
+show()
+try:
+    window.resize(560, 380)
+    first = open_inspector("A & B")
+    open_inspector("Other")
+    flush()
+    left = pane("left")
+    button = left.findChild(QToolButton, "magic-tabs-chooser")
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    flush()
+    menu = left.findChild(QMenu, "magic-tabs-choices")
+    assert menu.isVisible() and menu.screen() is button.screen()
+    assert menu.height() >= menu.actionGeometry(menu.actions()[0]).height() > 0
+    assert "A && B" in menu.actions()[0].text()
+    QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(menu.actions()[0]).center())
+    flush()
+    assert desk.presentation.active == first and not menu.isVisible()
+finally:
+    root.close()
+''',
+    "splitter": '''
+show()
+try:
+    window.resize(680, 400)
+    open_inspector()
+    open_inspector("Other", region="right")
+    flush()
+    grip = window.findChild(QWidget, "magic-tabs-splitter")
+    assert grip is not None and grip.isVisible()
+    origin = grip.mapToGlobal(grip.rect().center())
+    old = pane("left").width()
+    before = desk.snapshot
+    def send(kind, delta):
+        p = origin + QPoint(delta, 0)
+        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        app.sendEvent(grip, QMouseEvent(kind, QPointF(grip.mapFromGlobal(p)), QPointF(p),
+                      none if kind == QEvent.Type.MouseMove else left,
+                      none if kind == QEvent.Type.MouseButtonRelease else left, Qt.KeyboardModifier.NoModifier))
+        flush()
+    send(QEvent.Type.MouseButtonPress, 0)
+    send(QEvent.Type.MouseMove, 72)
+    assert pane("left").width() == old + 72 and desk.snapshot is before
+    send(QEvent.Type.MouseButtonRelease, 72)
+    assert pane("left").width() == old + 72 and desk.snapshot.tabs == before.tabs
+    assert desk.snapshot.revision == before.revision + 1
+finally:
+    root.close()
+''',
     "round_trip": '''
 show()
 try:
@@ -430,6 +523,272 @@ finally:
     root.close()
 ''',
 
+    "native_drag": '''
+show()
+try:
+    window.resize(720, 360)
+    inspector = open_inspector("edited")
+    flush()
+    edit(window).click()
+    others = (open_inspector("first target", "right"), open_inspector("second target", "right"))
+    flush()
+    left = Qt.MouseButton.LeftButton
+    handle = window.windowHandle()
+    before = desk.snapshot
+    source = tab_point("left", 0)
+    target = tab_point("right", 1)
+    bar = pane("right").tabBar()
+    expected_x = bar.mapToGlobal(bar.tabRect(1).topLeft()).x()
+    QTest.mousePress(handle, left, pos=handle.mapFromGlobal(source))
+    QTest.mouseMove(handle, handle.mapFromGlobal(target))
+    flush()
+    marker = drop_marker()
+    assert marker is not None and marker.isVisible()
+    assert marker.mapToGlobal(marker.rect().center()).x() == expected_x
+    assert bar.mapToGlobal(bar.tabRect(1).topLeft()).x() == expected_x
+    assert desk.snapshot is before and order("left") == (inspector,)
+    QTest.mouseRelease(handle, left, pos=handle.mapFromGlobal(target))
+    flush()
+    assert not marker.isVisible() and desk.snapshot.revision == before.revision + 1
+    assert order("left") == () and order("right") == (others[0], inspector, others[1])
+    assert desk.snapshot.active == inspector and pane("right").currentIndex() == 1
+    assert edit(pane("right").currentWidget()).text() == "Edits: 1"
+
+    source = tab_point("right", 1)
+    target = tab_point("right", 0)
+    QTest.mousePress(handle, left, pos=handle.mapFromGlobal(source))
+    QTest.mouseMove(handle, handle.mapFromGlobal(target))
+    flush()
+    assert marker.isVisible()
+    QTest.mouseRelease(handle, left, pos=handle.mapFromGlobal(target))
+    flush()
+    assert order("right") == (inspector, *others)
+    assert pane("right").currentIndex() == 0
+
+    source = tab_point("right", 0)
+    empty = pane("left")
+    target = empty.mapToGlobal(empty.rect().center())
+    QTest.mousePress(handle, left, pos=handle.mapFromGlobal(source))
+    QTest.mouseMove(handle, handle.mapFromGlobal(target))
+    flush()
+    assert marker.isVisible() and marker.size() == empty.size()
+    QTest.mouseRelease(handle, left, pos=handle.mapFromGlobal(target))
+    flush()
+    assert order("left") == (inspector,) and order("right") == others
+    assert edit(pane("left").currentWidget()).text() == "Edits: 1"
+    assert pane("left").currentWidget().findChild(QLabel, "inspector-context").text() == "edited"
+    assert events.count(("bind", inspector)) == 1 and ("release", inspector) not in events
+finally:
+    root.close()
+''',
+    "cancel_drag": '''
+show()
+try:
+    window.resize(720, 360)
+    first = open_inspector("inactive source")
+    second = open_inspector("active in source")
+    open_inspector("first target", "right")
+    open_inspector("second target", "right")
+    flush()
+    left = Qt.MouseButton.LeftButton
+    no_button = Qt.MouseButton.NoButton
+    handle = window.windowHandle()
+    source = tab_point("left", 0)
+    bar = pane("left").tabBar()
+    target = tab_point("right", 0)
+    other = tab_point("right", 1, after=True)
+    before = desk.snapshot
+
+    def send(kind, point, changed, held):
+        event = QMouseEvent(kind, QPointF(bar.mapFromGlobal(point)), QPointF(point), changed, held,
+                            Qt.KeyboardModifier.NoModifier)
+        QApplication.sendEvent(bar, event)
+
+    send(QEvent.Type.MouseButtonPress, source, left, left)
+    send(QEvent.Type.MouseMove, target, no_button, left)
+    flush()
+    assert drop_marker().isVisible()
+    send(QEvent.Type.MouseMove, other, no_button, left)
+    send(QEvent.Type.MouseButtonRelease, other, left, no_button)
+    flush()
+    assert desk.snapshot is before and not drop_marker().isVisible()
+
+    QTest.mousePress(handle, left, pos=handle.mapFromGlobal(source))
+    QTest.mouseMove(handle, handle.mapFromGlobal(target))
+    flush()
+    assert drop_marker().isVisible() and desk.snapshot is before
+    QTest.keyClick(handle, Qt.Key.Key_Escape)
+    QTest.mouseRelease(handle, left, pos=handle.mapFromGlobal(target))
+    flush()
+    assert desk.snapshot is before and not drop_marker().isVisible()
+    assert order("left") == (first, second) and pane("left").currentIndex() == 1
+
+    send(QEvent.Type.MouseButtonPress, source, left, left)
+    send(QEvent.Type.MouseMove, target, no_button, left)
+    flush()
+    assert drop_marker().isVisible()
+    QApplication.sendEvent(bar, QEvent(QEvent.Type.UngrabMouse))
+    send(QEvent.Type.MouseButtonRelease, target, left, no_button)
+    flush()
+    assert desk.snapshot is before and not drop_marker().isVisible()
+
+    send(QEvent.Type.MouseButtonPress, source, left, left)
+    send(QEvent.Type.MouseMove, target, no_button, left)
+    flush()
+    assert drop_marker().isVisible()
+    window.resize(760, 360)
+    flush()
+    send(QEvent.Type.MouseButtonRelease, tab_point("right", 0), left, no_button)
+    flush()
+    assert desk.snapshot is before and not drop_marker().isVisible()
+
+    source = tab_point("left", 0)
+    target = tab_point("right", 0)
+    send(QEvent.Type.MouseButtonPress, source, left, left)
+    send(QEvent.Type.MouseMove, target, no_button, left)
+    flush()
+    assert drop_marker().isVisible()
+    desk.select(first)
+    selected = desk.snapshot
+    send(QEvent.Type.MouseButtonRelease, target, left, no_button)
+    flush()
+    assert desk.snapshot is selected and order("left") == (first, second)
+    assert pane("left").currentIndex() == 0 and not drop_marker().isVisible()
+finally:
+    root.close()
+''',
+    "edge_split": '''
+show()
+try:
+    window.resize(741, 363)
+    inspector = open_inspector("edited", "left")
+    resident = open_inspector("resident", "right")
+    flush()
+    edit(pane("left")).click()
+    flush()
+    source_bounds = pane("left").geometry()
+    target = pane("right")
+    old = target.geometry()
+    handle = window.windowHandle()
+    source = tab_point("left", 0)
+    point = target.mapToGlobal(QPoint(target.width() - 3, target.height() // 2))
+    button = Qt.MouseButton.LeftButton
+    before = desk.snapshot
+    QTest.mousePress(handle, button, pos=handle.mapFromGlobal(source))
+    QTest.mouseMove(handle, handle.mapFromGlobal(point))
+    flush()
+    marker = drop_marker()
+    guides, = (w for w in QApplication.allWidgets() if w.objectName() == "magic-tabs-drag-guides")
+    assert guides.isVisible() and "Inspector" in guides.feedback.badge.text
+    assert len(guides.feedback.zones) == 5 and guides.feedback.active.edge == "right"
+    assert marker.isVisible() and marker.geometry() == old
+    assert desk.snapshot is before and target.geometry() == old
+    QTest.mouseRelease(handle, button, pos=handle.mapFromGlobal(point))
+    flush()
+    assert not guides.isVisible() and guides.feedback is None
+    after = desk.snapshot
+    new, = (region.id for region in after.regions if region.id not in ("left", "right"))
+    assert order("right") == (resident,) and order(new) == (inspector,)
+    assert after.revision == before.revision + 1 and after.active == inspector
+    left_width = (old.width() - 4) // 2
+    assert pane("left").geometry() == source_bounds
+    assert pane("right").geometry().getRect() == (old.x(), old.y(), left_width, old.height())
+    assert pane(new).geometry().getRect() == (
+        old.x() + left_width + 4, old.y(), old.width() - 4 - left_width, old.height(),
+    )
+    assert edit(pane(new).currentWidget()).text() == "Edits: 1"
+    assert events.count(("bind", inspector)) == 1
+finally:
+    root.close()
+''',
+    "tab_chooser": '''
+show()
+try:
+    window.resize(420, 320)
+    first = open_inspector("Project 1")
+    for j in range(2, 10):
+        active = open_inspector(f"Project {j}")
+    flush()
+    left = pane("left")
+    chooser = left.findChild(QToolButton, "magic-tabs-chooser")
+    assert chooser is not None and chooser.isVisible()
+    before = desk.snapshot
+    chooser.click()
+    flush()
+    menu = left.findChild(QMenu, "magic-tabs-choices")
+    assert menu.isVisible() and len(menu.actions()) == 9
+    assert "Project 1" in menu.actions()[0].text() and menu.actions()[-1].isChecked()
+    menu.setActiveAction(menu.actions()[0])
+    flush()
+    assert desk.snapshot is before and left.currentIndex() == 0
+    QApplication.sendEvent(menu, QEvent(QEvent.Type.Leave))
+    flush()
+    assert menu.isVisible() and desk.snapshot is before and left.currentIndex() == 8
+    menu.hovered.emit(menu.actions()[0])
+    assert left.currentIndex() == 0
+    QTest.keyClick(menu, Qt.Key.Key_Escape)
+    flush()
+    assert not menu.isVisible() and desk.snapshot is before and left.currentIndex() == 8
+
+    chooser.click()
+    flush()
+    menu.setActiveAction(menu.actions()[0])
+    QTest.keyClick(menu, Qt.Key.Key_Return)
+    flush()
+    assert desk.snapshot.active == first and desk.snapshot.revision == before.revision + 1
+    assert left.currentIndex() == 0 and not menu.isVisible()
+finally:
+    root.close()
+''',
+    "responsive": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, responsive=(
+    LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
+    LayoutVariant("narrow", "single", "single"),
+))
+show()
+try:
+    window.resize(760, 380)
+    flush()
+    inspector = open_inspector("Edited inspection", "left")
+    other = open_inspector("Other inspection", "right")
+    flush()
+    edit(pane("left").currentWidget()).click()
+    desk.split(inspector, region="right", edge="below")
+    split_home, = (region.id for region in desk.snapshot.regions if region.id not in ("left", "right"))
+    desk.detach(inspector)
+    flush()
+    floating = next(w for w in QApplication.topLevelWidgets() if w.windowTitle() == "Inspector" and w.isVisible())
+    assert edit(floating).text() == "Edits: 1"
+    floating.close()
+    flush()
+    before = desk.snapshot
+    assert edit(pane(split_home).currentWidget()).text() == "Edits: 1"
+    window.resize(390, 380)
+    flush()
+    assert desk.snapshot is before and pane(split_home) is None
+    narrow = pane("single")
+    assert narrow.count() == 2 and narrow.currentWidget().findChild(QLabel, "inspector-context").text() == "Edited inspection"
+
+    chooser = narrow.findChild(QToolButton, "magic-tabs-chooser")
+    chooser.click()
+    flush()
+    menu = narrow.findChild(QMenu, "magic-tabs-choices")
+    action = next(action for action in menu.actions() if "Other inspection" in action.text())
+    menu.setActiveAction(action)
+    QTest.keyClick(menu, Qt.Key.Key_Return)
+    flush()
+    assert desk.snapshot.active == other
+    window.resize(760, 380)
+    flush()
+    assert pane("single") is None and desk.presentation.docking_layout == before.docking_layout
+    assert edit(pane(split_home).currentWidget()).text() == "Edits: 1"
+    assert events.count(("bind", inspector)) == 1 and ("release", inspector) not in events
+    desk.close(inspector)
+    flush()
+    assert events.count(("release", inspector)) == 1
+finally:
+    root.close()
+''',
 }
 _shutdown = '''
 show()

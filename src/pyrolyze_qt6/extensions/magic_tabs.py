@@ -6,8 +6,8 @@ from dataclasses import dataclass, field
 from functools import partial
 
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
-from PySide6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
-from PySide6.QtWidgets import QStyle, QTabBar, QTabWidget, QWidget
+from PySide6.QtGui import QKeyEvent, QWheelEvent
+from PySide6.QtWidgets import QTabWidget, QWidget
 from shiboken6 import isValid
 
 from pyrolyze.api import advertise_mount, default, keyed, mount_key, pyrolyze, use_effect, use_memo
@@ -15,12 +15,12 @@ from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, Ta
 from pyrolyze.windows import Window
 from pyrolyze_qt6 import PySide6UiLibrary as Q
 
-
-_TAB_ID_PROPERTY = "pyrolyzeMagicTabId"
+from ._tab_chooser import TabChooser
+from ._tab_drag import TAB_ID_PROPERTY, TabDrag, tab_id_at
 
 
 def _identify(tab: Tab, widget: QWidget) -> None:
-    widget.setProperty(_TAB_ID_PROPERTY, tab.id)
+    widget.setProperty(TAB_ID_PROPERTY, tab.id)
 
 
 @dataclass(slots=True)
@@ -37,16 +37,19 @@ class _Presentation:
 
 
 class _PaneSelection(QObject):
-    def __init__(self, workbench: Workbench, region_id: str) -> None:
+    def __init__(self, workbench: Workbench, region: Region, drag: TabDrag) -> None:
         super().__init__()
         self.workbench = workbench
-        self.region_id = region_id
+        self.region_id = region.id
+        self.drag = drag
+        self.chooser = TabChooser(workbench, region)
         self.widget: QTabWidget | None = None
         self.pending: TabId | None = None
-        self._pressed_page: QWidget | None = None
 
     def mount(self, widget: QTabWidget) -> None:
         self.widget = widget
+        self.drag.register(self.region_id, widget)
+        self.chooser.mount(widget)
         widget.installEventFilter(self)
         widget.tabBar().installEventFilter(self)
         self.apply_after_attachment(self.pending)
@@ -55,27 +58,31 @@ class _PaneSelection(QObject):
         if self.widget is widget:
             widget.removeEventFilter(self)
             widget.tabBar().removeEventFilter(self)
+            self.drag.unregister(self.region_id, widget)
+            self.chooser.unmount(widget)
             self.widget = None
-            self._pressed_page = None
 
     def pick(self, index: int) -> bool:
         widget = self.widget
-        if widget is None or not 0 <= index < widget.count():
+        if widget is None:
             return False
-        tab_id = widget.widget(index).property(_TAB_ID_PROPERTY)
-        if not isinstance(tab_id, int):
+        tab_id = tab_id_at(widget, index)
+        if tab_id is None:
             return False
-        return not isinstance(self.workbench.select(TabId(tab_id), from_region=self.region_id), Rejected)
+        return not isinstance(self.workbench.select(tab_id, from_region=self.region_id), Rejected)
 
     def eventFilter(self, receiver: QObject, event: QEvent) -> bool:
         widget = self.widget
         if widget is None:
             return False
         bar = widget.tabBar()
-        if event.type() in (QEvent.Type.Hide, QEvent.Type.UngrabMouse):
-            self._pressed_page = None
-        if receiver is bar and isinstance(event, (QMouseEvent, QWheelEvent)):
-            return self._pointer_input(widget, bar, event)
+        if receiver is bar and isinstance(event, QWheelEvent):
+            previous = widget.currentIndex()
+            bar.wheelEvent(event)
+            current = widget.currentIndex()
+            if current != previous and not self.pick(current):
+                widget.setCurrentIndex(previous)
+            return True
         if not isinstance(event, QKeyEvent) or event.type() != QEvent.Type.KeyPress:
             return False
         step = self._navigation_step(widget, receiver, event)
@@ -87,40 +94,6 @@ class _PaneSelection(QObject):
                 if self.pick(index):
                     widget.setCurrentIndex(index)
                 break
-        return True
-
-    def _pointer_input(self, widget: QTabWidget, bar: QTabBar, event: QMouseEvent | QWheelEvent) -> bool:
-        previous = widget.currentIndex()
-        activated_page: QWidget | None = None
-        if isinstance(event, QWheelEvent):
-            bar.wheelEvent(event)
-        else:
-            kind = event.type()
-            if (event.button() != Qt.MouseButton.LeftButton
-                    or kind not in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)):
-                return False
-            index = bar.tabAt(event.position().toPoint())
-            page = widget.widget(index) if index >= 0 and bar.isTabEnabled(index) else None
-            if kind == QEvent.Type.MouseButtonPress:
-                self._pressed_page = page
-                matching_press = True
-            else:
-                matching_press = page is self._pressed_page
-                self._pressed_page = None
-            activation = bar.style().styleHint(QStyle.StyleHint.SH_TabBar_SelectMouseType, None, bar)
-            if kind.value != activation or page is None:
-                return False
-            if kind == QEvent.Type.MouseButtonPress:
-                bar.mousePressEvent(event)
-            else:
-                bar.mouseReleaseEvent(event)
-            if matching_press:
-                activated_page = page
-
-        current = widget.currentIndex()
-        reactivated = activated_page is not None and widget.widget(current) is activated_page
-        if (current != previous or reactivated) and not self.pick(current):
-            widget.setCurrentIndex(previous)
         return True
 
     @staticmethod
@@ -145,14 +118,18 @@ class _PaneSelection(QObject):
         if self.widget is not None and selected is not None:
             QTimer.singleShot(0, partial(self._apply, self.widget, selected))
 
+    def project(self, region: Region) -> None:
+        self.chooser.update(region)
+        self.apply_after_attachment(region.selected)
+
     def _apply(self, widget: QTabWidget, selected: TabId) -> None:
         if self.widget is not widget or self.pending != selected or not isValid(widget):
             return
-        region = next((region for region in self.workbench.snapshot.regions if region.id == self.region_id), None)
+        region = next((region for region in self.workbench.presentation.regions if region.id == self.region_id), None)
         if region is None or region.selected != selected:
             return
         for index in range(widget.count()):
-            if widget.widget(index).property(_TAB_ID_PROPERTY) == selected:
+            if tab_id_at(widget, index) == selected:
                 widget.setCurrentIndex(index)
                 return
 
@@ -170,9 +147,9 @@ def _TabContents(workbench: Workbench, tab: Tab) -> None:
 
 
 @pyrolyze
-def _Pane(workbench: Workbench, region: Region) -> None:
-    selection = use_memo(lambda: _PaneSelection(workbench, region.id), deps=(workbench, region.id))
-    use_effect(lambda: selection.apply_after_attachment(region.selected), deps=(selection, region.tabs, region.selected))
+def _Pane(workbench: Workbench, region: Region, drag: TabDrag) -> None:
+    selection = use_memo(lambda: _PaneSelection(workbench, region, drag), deps=(workbench, region.id, drag))
+    use_effect(lambda: selection.project(region), deps=(selection, region))
     with Q.CQTabWidget(
         objectName=region.id,
         on_mount=selection.mount,
@@ -187,10 +164,12 @@ def _Pane(workbench: Workbench, region: Region) -> None:
 @pyrolyze
 def DockedTabs(workbench: Workbench, arrangement: Arrangement) -> None:
     """Compose the workbench's docked regions side by side."""
-    with Q.CQWidget():
-        with Q.CQHBoxLayout():
+    drag = use_memo(lambda: TabDrag(workbench), deps=(workbench,))
+    use_effect(lambda: drag.arrangement_changed(arrangement), deps=(drag, arrangement))
+    with Q.CQWidget(on_mount=drag.mount, on_unmount=drag.unmount):
+        with Q.CQHBoxLayout(on_mount=drag.mount_layout):
             for region in keyed(arrangement.regions, key=lambda region: region.id):
-                with _Pane(workbench, region):
+                with _Pane(workbench, region, drag):
                     for tab in keyed(region.tabs, key=lambda tab: tab.id):
                         advertise_mount(tab.mount_name, target=mount_key(tab.mount_name), expose=True)
 
