@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from frozendict import frozendict
 
 from pyrolyze.backends.model import (
+    AccessorKind,
     EventPayloadPolicy,
+    PropMode,
+    UiPropSpec,
     FillPolicy,
     MethodMode,
     TypeRef,
@@ -8411,3 +8416,31 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
         ),
     }
 )
+
+
+def _motion_learning(name: str, learning: UiWidgetLearning) -> UiWidgetLearning:
+    # The accepted Qt catalogue's widget families have a writable palette.
+    # Stacked pages and actions have no continuous child placement route.
+    if name in {"QAction", "QWidgetAction", "QLayout", "QStackedLayout"}:
+        return learning
+    if name in {"QBoxLayout", "QVBoxLayout", "QHBoxLayout", "QFormLayout", "QGridLayout"}:
+        recipes = "LayoutMotion"
+    elif name in {"QAbstractButton", "QPushButton", "QCheckBox", "QRadioButton",
+                  "QToolButton", "QCommandLinkButton"}:
+        recipes = "ButtonMotion | _motion.BackgroundMotion"
+    else:
+        recipes = "BackgroundMotion"
+    motion = UiPropSpec(
+        name="motion", annotation=TypeRef(f"_motion.{recipes} | _motion.Motion"),
+        mode=PropMode.CREATE_UPDATE, setter_kind=AccessorKind.PYTHON_PROPERTY,
+    )
+    return replace(learning, extra_props=frozendict({**learning.extra_props, "motion": motion}))
+
+
+LEARNINGS = frozendict({
+    name: _motion_learning(name, learning)
+    for name, learning in {
+        **dict.fromkeys(("QWidget", "QGridLayout", "QFormLayout", "QBoxLayout"), UiWidgetLearning()),
+        **LEARNINGS,
+    }.items()
+})

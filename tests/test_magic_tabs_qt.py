@@ -11,7 +11,7 @@ import pytest
 
 
 @pytest.mark.parametrize("case", [
-    "splitter", "crowded", "chooser-location",
+    "splitter", "crowded", "chooser-location", "strip_motion",
     "round_trip", "replace_workbench", "no_outlet", "replace_float",
     "native_selection", "pointer_selection", "cancel_pointer", "reapply_selection",
     "native_drag", "cancel_drag", "edge_split", "tab_chooser", "responsive", "shutdown_docked", "shutdown_floating",
@@ -127,7 +127,7 @@ root = None
 
 def show(with_outlet=True):
     global root, app, window
-    root = mount_root(ns["app"], desk, controls, with_outlet)
+    root = mount_root(ns["app"], desk, controls, with_outlet, configure_store=controls.get("configure"))
     root.host.show()
     app = root.host.app
     window = root.windows[0]
@@ -163,6 +163,67 @@ def order(region):
 '''
 
 _CASES = {
+    "strip_motion": '''
+from PySide6.QtWidgets import QTabBar
+from pyrolyze.motion import MOTION_POLICY, LayoutMotion, MotionPolicy, Curve
+from pyrolyze_qt6 import motion
+motion.reduced_motion = lambda: False
+policy = MotionPolicy(layout=LayoutMotion(Curve.EASE, 650))
+controls["configure"] = lambda s: s.provide(MOTION_POLICY, policy)
+a, b, c = (open_inspector(x) for x in ("a", "b", "c"))
+show()
+try:
+    window.resize(1240, 430)
+    QTest.qWait(120)
+    bar = pane("left").tabBar()
+    first = bar.tabRect(0)
+    assert isinstance(desk.move(c, region="left", before=a), Applied)
+    QTest.qWait(85)
+    mid = bar.tabRect(0)
+    assert first.x() < mid.x() < bar.tabRect(2).width() * 2, (first, mid)
+    assert bar.tabAt(mid.center()) == 0
+    assert QTabBar.tabAt(bar, mid.center()) != 0
+    QTest.mousePress(bar, Qt.LeftButton, pos=mid.center())
+    QTest.qWait(80)
+    assert bar.tabRect(0) == mid
+    QTest.mouseRelease(bar, Qt.LeftButton, pos=mid.center())
+    flush()
+    assert desk.presentation.active == c
+    assert isinstance(desk.move(c, region="left"), Applied)
+    QTest.qWait(65)
+    assert mid.x() < bar.tabRect(2).x() < QTabBar.tabRect(bar, 2).x()
+    QTest.qWait(680)
+    assert bar.tabRect(2) == QTabBar.tabRect(bar, 2)
+    assert isinstance(desk.move(a, region="right"), Applied)
+    QTest.qWait(85)
+    assert first.x() < bar.tabRect(0).x() < bar.tabRect(0).width()
+    motion.reduced_motion = lambda: True
+    motion._state(pane("left")).refresh()
+    assert bar.tabRect(0) == QTabBar.tabRect(bar, 0)
+    QTest.keyClick(bar, Qt.Key_Right)
+    flush()
+    assert bar.accessibleTabName(0)
+    assert bar.tabRect(1) == QTabBar.tabRect(bar, 1)
+    motion.reduced_motion = lambda: False
+    motion._state(pane("left")).refresh()
+    QTest.qWait(50)
+    assert isinstance(desk.move(c, region="left", before=b), Applied)
+    QTest.qWait(50)
+    handle = window.windowHandle()
+    target = bar.mapToGlobal(bar.tabRect(1).topLeft() + QPoint(8, 10))
+    source = tab_point("right", 0)
+    QTest.mousePress(handle, Qt.LeftButton, pos=handle.mapFromGlobal(source))
+    QTest.mouseMove(handle, handle.mapFromGlobal(target))
+    flush()
+    marker = drop_marker()
+    assert marker.isVisible()
+    assert marker.mapToGlobal(marker.rect().center()).x() == target.x() - 8
+    QTest.mouseRelease(handle, Qt.LeftButton, pos=handle.mapFromGlobal(target))
+    flush()
+    assert order("left") == (c, a, b)
+finally:
+    root.close()
+''',
     "crowded": '''
 show()
 try:

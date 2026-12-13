@@ -245,7 +245,15 @@ class TabDrag(QObject):
                 if region in bounds and pane.parentWidget() is root:
                     pane.setGeometry(*bounds[region])
 
+    def _pause_strips(self, paused: bool) -> None:
+        for pane in self._panes.values():
+            pause = getattr(pane.tabBar(), "pause_motion", None)
+            if pause is not None:
+                pause(paused)
+
     def _cancel(self) -> None:
+        if self._press is not None:
+            self._pause_strips(False)
         self._press = None
         self._dragging = False
         if self._marker is not None:
@@ -306,9 +314,11 @@ class TabDrag(QObject):
                     # Wait to select until release so a canceled drag cannot select its source.
                     self._press = _Press(DockDrag(self.workbench, region, tab_id), pane,
                                          event.globalPosition().toPoint())
+                    self._pause_strips(True)
                     receiver.setFocus(Qt.FocusReason.MouseFocusReason)
                     return True
-                break
+                # A gap between moving headers is not a native target.
+                return bool(getattr(receiver, "moves", None))
         return False
 
     def _track(self, event: QMouseEvent) -> bool:
@@ -386,7 +396,23 @@ class TabDrag(QObject):
                           for index, tab_id in enumerate(ids) if tab_id is not None)
             strip = QRect(origin, bar.size()).getRect() if bar.isVisible() else None
             outer = QRect(pane.mapTo(root, QPoint()), pane.size()).getRect()
-            hit = PaneHit(region, outer, slots, strip, bar.layoutDirection() == Qt.LayoutDirection.RightToLeft)
+            rtl = bar.layoutDirection() == Qt.LayoutDirection.RightToLeft
+            attached = None
+            if getattr(bar, "moves", None) and bar.rect().contains(local):
+                # While slots cross, native index order is not visual order.
+                # Give DockDrag the topmost visible slot and its trailing edge
+                # as the insertion boundary before the logical successor.
+                index = bar.tabAt(local)
+                if index < 0 or len(slots) != len(ids):
+                    return None
+                attached = tuple(slot.tab_id for slot in slots)
+                visible = slots[index]
+                slots = (visible,)
+                if index + 1 < len(attached):
+                    x, y, width, height = visible.bounds
+                    edge = x - width if rtl else x + width
+                    slots += (TabHit(attached[index + 1], (edge, y, width, height)),)
+            hit = PaneHit(region, outer, slots, strip, rtl, attached_ids=attached)
             self._hovered = hit
             cue = press.drag.resolve(hit, (point.x(), point.y()))
             if cue is not None and cue.incoming is None:

@@ -1,12 +1,20 @@
 """Keyboard-accessible tab selection and transient native page previews."""
 
-from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QMouseEvent
 from PySide6.QtWidgets import QApplication, QMenu, QTabWidget, QToolButton
 
 from pyrolyze.magic_tabs import Region, Rejected, TabId, Workbench, tab_choice_labels
 
 from ._tab_drag import tab_id_at
+
+
+class _ChooserButton(QToolButton):
+    def sizeHint(self) -> QSize:
+        # QTabWidget reserves the corner's size hint even with a maximumWidth.
+        size = super().sizeHint()
+        size.setWidth(min(size.width(), max(108, self.fontMetrics().horizontalAdvance(self.text()) + 18)))
+        return size
 
 
 class _ChooserMenu(QMenu):
@@ -32,7 +40,7 @@ class TabChooser:
 
     def mount(self, pane: QTabWidget) -> None:
         self._pane = pane
-        button = QToolButton(pane)
+        button = _ChooserButton(pane)
         button.setObjectName("magic-tabs-chooser")
         button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         pane.setUsesScrollButtons(True)

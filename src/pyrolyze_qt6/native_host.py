@@ -340,6 +340,8 @@ def mount_root(
     _configure_authored_mounts(store, target_host.engine._engine)
     if configure_store is not None:
         configure_store(store)
+    from pyrolyze.motion import MOTION_POLICY, _validate_policy
+    target_host.engine._engine.motion_policy = _validate_policy(store.get(MOTION_POLICY))
     if direct:
         def on_root_replaced(replaced: MountedMountableNode) -> None:
             if target_host.root_node is None:

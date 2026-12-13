@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import PySide6
+from pyrolyze import motion as _motion
 
 from typing import Any, ClassVar
 
@@ -207,6 +208,7 @@ class PySide6UiLibrary:
                 "time_range_maximum": UiPropSpec(name="time_range_maximum", annotation=TypeRef(expr='PySide6.QtCore.QTime'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -602,6 +604,7 @@ class PySide6UiLibrary:
                 "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -929,6 +932,7 @@ class PySide6UiLibrary:
                 "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -1240,6 +1244,7 @@ class PySide6UiLibrary:
                 "size_policy_vertical": UiPropSpec(name="size_policy_vertical", annotation=TypeRef(expr='PySide6.QtWidgets.QSizePolicy.Policy'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowFlags": UiPropSpec(name="windowFlags", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowType'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "windowState": UiPropSpec(name="windowState", annotation=TypeRef(expr='PySide6.QtCore.Qt.WindowState'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "setBaseSize": UiMethodSpec(
@@ -1544,6 +1549,7 @@ class PySide6UiLibrary:
         windowOpacity: float | MissingType = MISSING,
         windowTitle: str | MissingType = MISSING,
         wrapping: bool | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         base_size_basew: int | MissingType = MISSING,
         base_size_baseh: int | MissingType = MISSING,
         calendar: PySide6.QtCore.QCalendar | MissingType = MISSING,
@@ -1662,6 +1668,7 @@ class PySide6UiLibrary:
             windowOpacity=windowOpacity,
             windowTitle=windowTitle,
             wrapping=wrapping,
+            motion=motion,
             base_size_basew=base_size_basew,
             base_size_baseh=base_size_baseh,
             calendar=calendar,
@@ -1767,6 +1774,7 @@ class PySide6UiLibrary:
         windowModified: bool | MissingType = MISSING,
         windowOpacity: float | MissingType = MISSING,
         windowTitle: str | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         base_size_basew: int | MissingType = MISSING,
         base_size_baseh: int | MissingType = MISSING,
         contents_margins_left: int | MissingType = MISSING,
@@ -1863,6 +1871,7 @@ class PySide6UiLibrary:
             windowModified=windowModified,
             windowOpacity=windowOpacity,
             windowTitle=windowTitle,
+            motion=motion,
             base_size_basew=base_size_basew,
             base_size_baseh=base_size_baseh,
             contents_margins_left=contents_margins_left,
@@ -1951,6 +1960,7 @@ class PySide6UiLibrary:
         windowModified: bool | MissingType = MISSING,
         windowOpacity: float | MissingType = MISSING,
         windowTitle: str | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         base_size_basew: int | MissingType = MISSING,
         base_size_baseh: int | MissingType = MISSING,
         contents_margins_left: int | MissingType = MISSING,
@@ -2030,6 +2040,7 @@ class PySide6UiLibrary:
             windowModified=windowModified,
             windowOpacity=windowOpacity,
             windowTitle=windowTitle,
+            motion=motion,
             base_size_basew=base_size_basew,
             base_size_baseh=base_size_baseh,
             contents_margins_left=contents_margins_left,
@@ -2114,6 +2125,7 @@ class PySide6UiLibrary:
         windowModified: bool | MissingType = MISSING,
         windowOpacity: float | MissingType = MISSING,
         windowTitle: str | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         base_size_basew: int | MissingType = MISSING,
         base_size_baseh: int | MissingType = MISSING,
         contents_margins_left: int | MissingType = MISSING,
@@ -2194,6 +2206,7 @@ class PySide6UiLibrary:
             windowModified=windowModified,
             windowOpacity=windowOpacity,
             windowTitle=windowTitle,
+            motion=motion,
             base_size_basew=base_size_basew,
             base_size_baseh=base_size_baseh,
             contents_margins_left=contents_margins_left,
@@ -2225,4 +2238,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'd307f98fcb66ee1603d4f37fc833e15e5762bc4944b4e11db057aa7faeae8401'
+GENERATION = 'a85c81fc1e1cdf4a4bdb90960860a1bb780b969d88c1e4cadff54ba262e09915'

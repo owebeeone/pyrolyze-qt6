@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import PySide6
+from pyrolyze import motion as _motion
 
 from typing import Any, ClassVar
 
@@ -244,6 +245,7 @@ class PySide6UiLibrary:
                 "contents_margins_bottom": UiPropSpec(name="contents_margins_bottom", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "stretch_index": UiPropSpec(name="stretch_index", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "stretch_stretch": UiPropSpec(name="stretch_stretch", annotation=TypeRef(expr='int'), mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.LayoutMotion | _motion.Motion', value=_motion.LayoutMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "setAlignment": UiMethodSpec(
@@ -452,6 +454,7 @@ class PySide6UiLibrary:
         sizeConstraint: Any | MissingType = MISSING,
         spacing: int | MissingType = MISSING,
         verticalSizeConstraint: Any | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.Motion | MissingType = MISSING,
         alignment: PySide6.QtCore.Qt.AlignmentFlag | MissingType = MISSING,
         contents_margins_left: int | MissingType = MISSING,
         contents_margins_top: int | MissingType = MISSING,
@@ -471,6 +474,7 @@ class PySide6UiLibrary:
             sizeConstraint=sizeConstraint,
             spacing=spacing,
             verticalSizeConstraint=verticalSizeConstraint,
+            motion=motion,
             alignment=alignment,
             contents_margins_left=contents_margins_left,
             contents_margins_top=contents_margins_top,
@@ -482,4 +486,4 @@ class PySide6UiLibrary:
             on_unmount=on_unmount,
         )
 
-GENERATION = 'd307f98fcb66ee1603d4f37fc833e15e5762bc4944b4e11db057aa7faeae8401'
+GENERATION = 'a85c81fc1e1cdf4a4bdb90960860a1bb780b969d88c1e4cadff54ba262e09915'

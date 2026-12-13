@@ -143,6 +143,78 @@ uv run --no-project --with pyrolyze-qt6 --with pyqtgraph --with yfinance python 
 
 Inspired by the [Edifice financial charts example](https://github.com/pyedifice/pyedifice/blob/master/examples/financial_charts.py).
 
+## Motion
+
+Use matching development checkouts of PyRolyze and this backend. Run
+`python examples/run_motion.py` for the [interactive example](examples/motion_ui.py).
+Try Slow and Reverse twice, then switch to Spring or Reduced during a move.
+Click a row to change its counter and bring it to the top. Switching between
+box and grid replaces the layout owner and resets the rows.
+
+```python
+from pyrolyze.api import app_context_override, keyed, pyrolyze, use_state
+from pyrolyze.motion import (
+    MOTION_POLICY, BackgroundMotion, ButtonMotion, Curve, LayoutMotion,
+    Mode, Motion, MotionPolicy,
+)
+from pyrolyze_qt6 import PySide6UiLibrary as Qt
+from pyrolyze_qt6.native_host import mount_root
+
+defaults = MotionPolicy(button=ButtonMotion(), layout=LayoutMotion(curve=Curve.SPRING))
+
+@pyrolyze
+def list_view():
+    items, arrange = use_state(("Alpha", "Bravo", "Charlie"))
+    policy, replace = use_state(defaults)
+    with app_context_override[MOTION_POLICY](policy):
+        with Qt.CQWidget():
+            with Qt.CQVBoxLayout():
+                Qt.CQPushButton("Reverse", on_clicked=lambda: arrange(items[::-1]))
+                Qt.CQPushButton("Reduce", on_clicked=lambda: replace(
+                    policy.with_defaults(mode=Mode.REDUCED)))
+                Qt.CQPushButton("Restore", on_clicked=lambda: replace(defaults))
+                for name in keyed(items, key=lambda item: item):
+                    Qt.CQLabel(name)
+
+root = mount_root(list_view, configure_store=lambda store: store.provide(MOTION_POLICY, defaults))
+```
+
+All families default to off. The store sets the host baseline once. A scope
+replaces family defaults for descendants. Use `with_defaults` to keep other
+settings. Omit `motion` to inherit, request `Motion.DEFAULT` for the local
+preset, or use `Motion.OFF` to disable local effects. A parent can still
+move a child that opts out. Replace immutable policies through state.
+The most restrictive system, app or scope preference wins. Reduced mode
+settles placement and keeps brief colour feedback. Instant mode settles
+all effects. On Qt versions without motion preference signals, Windows
+settings are sampled on layout and active frames. Other older platforms
+use Qt's UI animation setting as a proxy.
+
+- **Placement** uses `LayoutMotion` on box, horizontal box, vertical box,
+  grid and form layouts. Qt computes actual bounds for direct child widgets.
+  Keep stable keys under one owner. New widgets slide in, removed widgets
+  retire immediately and surviving neighbours close the gap. Native size
+  constraints apply throughout. Easing defaults to 180 ms. The spring
+  carries velocity across interruptions and settles in 420 ms by default.
+- **Magic Tabs** follows the layout policy in Transactional Mode. Surviving
+  headers move by tab ID within each bar. A move between panes closes one
+  gap and opens another. Native page ownership and accessible names remain
+  intact. Painting and pointer gestures use displayed bounds, including
+  during overlap. A press holds the strip still through release or cancel.
+  Native scrolling and overflow clipping remain immediate. Accessibility
+  clients querying Qt's native slot geometry may see the committed target.
+- **Button feedback** uses `ButtonMotion` on abstract, push, command-link,
+  radio, check and tool buttons. The native button handles input. A
+  mouse-transparent overlay shows hover, press and focus. On a button,
+  `Motion.DEFAULT` selects feedback. An explicit background or button
+  recipe leaves the other family inherited.
+- **Background** uses `BackgroundMotion` on generated widgets with a
+  writable `palette`. Change a `QPalette` with solid Window, Base or Button
+  colours. For a label, set `autoFillBackground=True`. Stylesheets and
+  platform styles can obscure palette colours. Gradients and other roles
+  are applied directly. Actions, abstract layouts and stacked layouts
+  have no motion keyword.
+
 ## Learn more
 
 - [PyRolyze documentation](https://github.com/owebeeone/pyrolyze/tree/main/docs/user)

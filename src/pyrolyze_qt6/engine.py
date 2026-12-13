@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import ChainMap
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Callable, Mapping
 
 import shiboken6
@@ -23,6 +23,8 @@ from pyrolyze.backends.model import (
 )
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode, MountableNodeKey
 
+from pyrolyze.motion import MotionPolicy, _Binding
+from . import motion
 from .box_layout import reconcile_box_layout_children
 from .windows import WINDOW_SPECS, QtWindow, is_window_set
 
@@ -59,6 +61,39 @@ class _PySide6MountableEngine(MountableEngine):
         super().__init__(*args, **kwargs)
         # Mountables the engine is currently writing, by id, with nesting depth.
         self._engine_writes: dict[int, int] = {}
+        self.motion_policy = MotionPolicy()
+
+    def _mountable_type_for(self, spec: UiWidgetSpec) -> type[object]:
+        base = super()._mountable_type_for(spec)
+        if "motion" in spec.props and issubclass(base, QLayout):
+            return motion.layout_type(base)
+        return base
+
+    def _apply_mount_props(self, mountable: object, spec: UiWidgetSpec,
+                           effective_props: Mapping[str, Any]) -> None:
+        if "motion" in spec.props and "motion" not in effective_props and isinstance(mountable, QObject):
+            motion.bind(mountable, self.motion_policy, MISSING)
+        super()._apply_mount_props(mountable, spec, effective_props)
+
+    @staticmethod
+    def _motion_props(node: MountedMountableNode, props: Mapping[str, Any]) -> Mapping[str, Any]:
+        # Ordinary sparse properties retain previous writes. Motion omission
+        # instead restores inheritance, including after leaving a scope.
+        if "motion" in node.effective_props and props.get("motion", MISSING) is MISSING:
+            return {**props, "motion": _Binding(MISSING)}
+        return props
+
+    def direct_patch_props(self, node: MountedMountableNode, kind: str,
+                           next_props: Mapping[str, Any]) -> bool:
+        return super().direct_patch_props(node, kind, self._motion_props(node, next_props))
+
+    def _update_node(self, node: MountedMountableNode, element: UIElement, *,
+                     slot_id: Any | None, call_site_id: int | str | None) -> MountedMountableNode:
+        if node.spec.kind == element.kind:
+            props = self._motion_props(node, element.props)
+            if props is not element.props:
+                element = replace(element, props=dict(props))
+        return super()._update_node(node, element, slot_id=slot_id, call_site_id=call_site_id)
 
     def is_engine_write(self, mountable: object) -> bool:
         """Whether a signal from ``mountable`` was caused by an engine-initiated set."""
@@ -78,6 +113,14 @@ class _PySide6MountableEngine(MountableEngine):
                 del self._engine_writes[key]
 
     def _apply_props(self, mountable: object, pending: list[tuple[UiPropSpec, Any]]) -> None:
+        if isinstance(mountable, QObject):
+            for prop, value in pending:
+                if prop.name == "motion":
+                    motion.bind(mountable, self.motion_policy, value)
+            controller = motion._state(mountable)
+            if controller is not None:
+                pending = [(p, v) for p, v in pending if p.name != "motion"
+                           and not (p.name == "palette" and controller.palette(v))]
         # Writing a value the widget already shows is not a no-op in Qt:
         # ``QLineEdit.setText`` moves the cursor to the end and clears undo.
         pending = [
@@ -513,6 +556,7 @@ def _release_replaced_widget_layout(
     }
     current = parent.layout()
     if current is not None and id(current) in old_layouts and id(current) not in wanted:
+        motion.dispose(current)
         shiboken6.delete(current)
     return (
         {
@@ -551,6 +595,7 @@ def _dispose_qt_batch(mountables: Sequence[object]) -> None:
     for mountable in mountables:
         if not isinstance(mountable, QObject) or not shiboken6.isValid(mountable):
             continue
+        motion.dispose(mountable)
         if _has_disposing_ancestor(mountable):
             continue
         _dispose_widget(mountable)
@@ -559,6 +604,7 @@ def _dispose_qt_batch(mountables: Sequence[object]) -> None:
 def _dispose_widget(mountable: object) -> None:
     if not isinstance(mountable, QObject) or not shiboken6.isValid(mountable):
         return
+    motion.dispose(mountable)
     if isinstance(mountable, QtWindow):
         mountable.close_from_runtime()
     if isinstance(mountable, QWidget):
