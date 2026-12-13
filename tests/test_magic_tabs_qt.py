@@ -176,6 +176,13 @@ try:
     assert "Project 13" in button.toolTip() and "Project 13" in bar.tabToolTip(13)
     assert bar.tabToolTip(0) != bar.tabToolTip(1)
     assert bar.rect().intersects(bar.tabRect(13))
+    assert bar.cursor().shape() == Qt.CursorShape.OpenHandCursor
+    def has_accent(index):
+        pixels = bar.grab().toImage()
+        rect = bar.tabRect(index)
+        scale = pixels.devicePixelRatio()
+        return pixels.pixelColor(int(rect.center().x() * scale), int((rect.bottom() - 1) * scale)).name() == "#2688f2"
+    assert has_accent(13)
     before = desk.snapshot
     button.click()
     flush()
@@ -189,6 +196,7 @@ try:
     flush()
     assert desk.presentation.active == ids[1] and left.currentIndex() == 1
     assert bar.rect().intersects(bar.tabRect(1))
+    assert has_accent(1)
 finally:
     root.close()
 ''',

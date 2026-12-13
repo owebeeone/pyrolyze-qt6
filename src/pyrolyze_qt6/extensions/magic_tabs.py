@@ -16,6 +16,7 @@ from pyrolyze.windows import Window
 from pyrolyze_qt6 import PySide6UiLibrary as Q
 
 from ._tab_chooser import TabChooser
+from ._tab_strip import paint_strip, style_strip
 from ._tab_drag import TAB_ID_PROPERTY, TabDrag, tab_id_at
 
 
@@ -50,6 +51,7 @@ class _PaneSelection(QObject):
         self.widget = widget
         self.drag.register(self.region_id, widget)
         self.chooser.mount(widget)
+        style_strip(widget.tabBar())
         widget.installEventFilter(self)
         widget.tabBar().installEventFilter(self)
         self.apply_after_attachment(self.pending)
@@ -76,6 +78,12 @@ class _PaneSelection(QObject):
         if widget is None:
             return False
         bar = widget.tabBar()
+        if receiver is bar:
+            if event.type() == QEvent.Type.Paint:
+                paint_strip(bar)
+                return True
+            if event.type() in (QEvent.Type.HoverMove, QEvent.Type.HoverLeave):
+                bar.update()
         if receiver is bar and isinstance(event, QWheelEvent):
             previous = widget.currentIndex()
             bar.wheelEvent(event)
