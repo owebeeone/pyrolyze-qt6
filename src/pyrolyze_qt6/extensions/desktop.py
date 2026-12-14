@@ -249,6 +249,11 @@ class Surface(PanelSurface):
 
     def begin(self, width):
         w = self.widget
+        if (self.kind == "bar" or self.floating is not None) and QApplication.platformName() == "windows":
+            from pyrolyze._windows_caption import apply_caption
+
+            apply_caption(int(w.window().winId()), dark=self.t.scheme == "dark",
+                          canvas=self.t.canvas, text=self.t.text)
         if self.kind == "page":
             # Magic Tabs wraps both docked and floating panels in a content
             # host and a page. They are attached only after the panel mounts.
