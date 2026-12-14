@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 
-from PySide6.QtCore import QEvent, QObject, QTimer, Qt
+from PySide6.QtCore import QEvent, QMargins, QObject, QTimer, Qt
 from PySide6.QtGui import QHoverEvent, QKeyEvent, QWheelEvent
 from PySide6.QtWidgets import QTabWidget, QWidget
 from shiboken6 import isValid
@@ -150,9 +150,9 @@ class _PaneSelection(QObject):
 @pyrolyze
 def _TabContents(workbench: Workbench, tab: Tab) -> None:
     presentation = use_memo(lambda: _Presentation(workbench, tab.id), deps=(workbench, tab.id))
-    with Q.CQVBoxLayout(motion=Motion.OFF):
+    with Q.CQVBoxLayout(motion=Motion.OFF, contentsMargins=QMargins(0, 0, 0, 0)):
         with Q.CQWidget():
-            with Q.CQVBoxLayout(motion=Motion.OFF):
+            with Q.CQVBoxLayout(motion=Motion.OFF, contentsMargins=QMargins(0, 0, 0, 0)):
                 advertise_mount(tab.mount_name, target=default, expose=True)
         # Native unmount visits sibling subtrees in order. This marker runs
         # after the tab content's handlers, even once the Qt loop has stopped.
