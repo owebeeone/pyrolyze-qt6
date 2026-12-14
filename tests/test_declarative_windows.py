@@ -25,6 +25,48 @@ def test_empty_root_is_opt_in_and_can_reopen_during_event_loop(mode: str) -> Non
     _run(mode, _EMPTY_ROOT)
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows caption geometry")
+def test_client_caption_retains_resize_margin_without_visible_seam():
+    import ctypes as c
+    from ctypes import wintypes as wt
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    from pyrolyze_qt6.windows import QtWindow
+
+    app = QApplication.instance() or QApplication([])
+    if app.platformName() != "windows" or not hasattr(Qt, "ExpandedClientAreaHint"):
+        pytest.skip("requires native Windows and expanded client area")
+    window = QtWindow()
+    window.setWindowFlags(window.windowFlags() | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint)
+    window.resize(640, 400)
+    user = c.windll.user32
+    try:
+        window.show()
+        for state in (window.showNormal, window.showMaximized, window.showNormal):
+            state()
+            app.processEvents()
+            hwnd = wt.HWND(int(window.winId()))
+            # Exercise both focus transitions. A QWidget grab or PrintWindow
+            # would repaint the client area and mask a second native caption.
+            for active in (False, True):
+                message = wt.MSG(hWnd=hwnd.value, message=0x0086, wParam=active)
+                assert window.nativeEvent(b"windows_generic_MSG", c.addressof(message)) == (True, 1)
+            frame, origin = wt.RECT(), wt.POINT()
+            assert user.GetWindowRect(hwnd, c.byref(frame))
+            assert user.ClientToScreen(hwnd, c.byref(origin))
+            dpi = user.GetDpiForWindow(hwnd)
+            margin = user.GetSystemMetricsForDpi(32, dpi) + user.GetSystemMetricsForDpi(92, dpi)
+            if not window.isMaximized():
+                assert origin.x - frame.left == margin - 1
+                assert origin.y == frame.top
+                point = (origin.x & 0xffff) | ((origin.y + 100) << 16)
+                assert user.SendMessageW(hwnd, 0x84, 0, point) == 10  # HTLEFT
+    finally:
+        window.close()
+        window.deleteLater()
+
+
 def _run(mode: str, source: str) -> None:
     result = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(source)],

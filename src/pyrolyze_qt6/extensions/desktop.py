@@ -6,6 +6,7 @@ from functools import partial
 from PIL.ImageQt import ImageQt
 from pyrolyze.api import use_grip
 from pyrolyze.api import (
+    ComponentRef,
     advertise_mount,
     keyed,
     mount,
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMenu,
+    QMainWindow,
     QPushButton,
     QScrollArea,
     QTabWidget,
@@ -144,25 +146,58 @@ def _FloatingPage(board, child):
                         advertise_mount(child.tab.mount_name, target=mount_key(child.tab.mount_name), expose=True)
 
 
+def _surface_layout(host, layout):
+    _flush(layout)
+    if getattr(host, "menu_only", False):
+        layout.setDirection(layout.Direction.TopToBottom)
+        layout.setSpacing(0)
+
+
+@pyrolyze
+def _TitleButton(host):
+    appearance = use_grip(host.appearance_ref())
+    t = appearance.palette
+    size = max(10, round(1.3 * appearance.font_scale * appearance.zoom))
+    style = (
+        f"QPushButton {{background:{t.canvas}; color:{t.text}; border:1px solid transparent;"
+        f"font-size:{size}px; font-weight:600; padding:2px 10px; border-radius:4px;}}"
+        f"QPushButton:hover {{background:{t.panel};}} QPushButton:focus {{border-color:{t.accent};}}"
+    )
+    with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=0):
+        Q.CQPushButton(
+            "☰  " + host.title, objectName="desktop.menu", accessibleName=host.title + " menu",
+            styleSheet=style, maximumWidth=max(96, size * 8), minimumHeight=30,
+            on_clicked=lambda *_: host.popup(), on_mount=host.bar.attach, on_unmount=host.bar.detach,
+        )
+        Q.CQWidget(objectName="title-drag-space", minimumHeight=max(32, round(36 * appearance.zoom)))
+
+
 @pyrolyze
 def surface(board, state):
     host = board.host
     with Window(host.title, width=1160, height=790, center=True, min_width=600):
         with Q.CQWidget():
-            with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=6):
-                with Q.CQVBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=6):
-                    Q.CQWidget(on_mount=host.bar.attach, on_unmount=host.bar.detach)
-                    Q.CQWidget(
-                        on_mount=host.sidebar.attach, on_unmount=host.sidebar.detach
-                    )
-                with DockedTabs(board, state):
-                    for region in keyed(state.regions, key=lambda r: r.id):
-                        for tab in keyed(region.tabs, key=lambda t: t.id):
-                            advertise_mount(
-                                tab.mount_name,
-                                target=mount_key(tab.mount_name),
-                                expose=True,
+            with Q.CQVBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=0):
+                with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=partial(_surface_layout, host), spacing=6):
+                    with Q.CQVBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=6):
+                        if getattr(host, "menu_only", False):
+                            _TitleButton(host)
+                        else:
+                            Q.CQWidget(on_mount=host.bar.attach, on_unmount=host.bar.detach)
+                            Q.CQWidget(
+                                on_mount=host.sidebar.attach, on_unmount=host.sidebar.detach
                             )
+                    with DockedTabs(board, state):
+                        for region in keyed(state.regions, key=lambda r: r.id):
+                            for tab in keyed(region.tabs, key=lambda t: t.id):
+                                advertise_mount(
+                                    tab.mount_name,
+                                    target=mount_key(tab.mount_name),
+                                    expose=True,
+                                )
+                if getattr(host.desk, "status_view", None) is not None:
+                    status: ComponentRef[[object]] = host.desk.status_view
+                    status(host.desk)
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):
@@ -456,7 +491,7 @@ class Surface(_Header, PanelSurface):
         menu = QMenu(self.widget)
         t = self.t
         menu.setStyleSheet(
-            f"QMenu {{background:{t.window};color:{t.text};padding:8px}} QMenu::item {{padding:7px 22px}} QMenu::item:selected {{background:{t.accent}}}"
+            f"QMenu {{background:{t.window};color:{t.text};padding:8px}} QMenu::item {{padding:7px 22px}} QMenu::item:selected {{background:{t.accent};color:{t.on_accent}}}"
         )
         choices = {}
         for item in items:
@@ -476,6 +511,57 @@ class Surface(_Header, PanelSurface):
         menu.deleteLater()
         if chosen and chosen.action:
             chosen.action()
+
+
+class TitleMenu(PanelSurface):
+    """Bridge the declarative menu button to the native Windows caption."""
+    menu = Surface.menu
+    focus = Surface.focus
+
+    def __init__(self, button, mount):
+        super().__init__(button, mount)
+        self.controls["menu"] = button
+
+    def window(self):
+        return self.widget.window()
+
+    def refresh(self):
+        window = self.window()
+        if not isinstance(window, QMainWindow):
+            return
+        t = self.shell.appearance.palette
+        unified = QApplication.platformName() == "windows" and hasattr(Qt, "ExpandedClientAreaHint")
+        if unified and not window.windowFlags() & Qt.ExpandedClientAreaHint:
+            visible = window.isVisible()
+            flags = window.windowFlags() | Qt.CustomizeWindowHint | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+            window.setWindowFlags(flags)
+            window.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, False)
+            if visible:
+                window.show()
+        handle = window.windowHandle()
+        if unified and handle:
+            # QWidget normalizes title hints. Clear only the caption text on
+            # QWindow, retaining high bits such as CustomizeWindowHint.
+            flags = Qt.WindowType(int(window.windowFlags()) & ~int(Qt.WindowTitleHint))
+            if handle.flags() != flags:
+                handle.setFlags(flags)
+        height = max(32, handle.safeAreaMargins().top()) if unified and handle else 32
+        if self.last == (t, height, window):
+            return
+        self.last = (t, height, window)
+        self.t = t
+        if QApplication.platformName() == "windows" and not unified:
+            from pyrolyze._windows_caption import apply_caption
+            apply_caption(int(window.winId()), dark=t.scheme == "dark", canvas=t.canvas, text=t.text)
+        self.widget.setMinimumHeight(height)
+        window.setStyleSheet(
+            f"QWidget {{color:{t.text}; background:{t.canvas};}} "
+            "QTabWidget::tab-bar {alignment:left;} "
+            f"QTabWidget::pane {{background:{t.window}; border:0; padding:0;}}"
+        )
+
+    def close(self):
+        self.controls.clear()
 
 
 class Keys(QObject):

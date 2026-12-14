@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable, Sequence
 from typing import TypeGuard
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent, QWindow
 from PySide6.QtWidgets import QMainWindow, QWidget
 
@@ -19,6 +21,40 @@ class QtWindow(QMainWindow):
         self._center_on_show = False
         self._close_request_pending = False
         self._closing_from_runtime = False
+
+    if sys.platform == "win32":
+        # Match the Qt window flags so floating and main windows share the
+        # same behaviour, while native captions keep standard activation.
+        def nativeEvent(self, event_type, message):
+            if event_type == b"windows_generic_MSG" and hasattr(Qt, "ExpandedClientAreaHint"):
+                import ctypes as c
+                from ctypes import wintypes as wt
+
+                msg = wt.MSG.from_address(int(message))
+                if msg.message not in (0x0083, 0x0086) or not self.windowFlags() & Qt.ExpandedClientAreaHint:
+                    return super().nativeEvent(event_type, message)
+                if msg.message == 0x0086:  # WM_NCACTIVATE
+                    # Accept activation/deactivation without letting DefWindowProc
+                    # paint a second caption over Qt's expanded client area.
+                    return True, 1
+                if msg.message == 0x0083 and msg.wParam:  # WM_NCCALCSIZE
+                    user = c.windll.user32
+                    hwnd = wt.HWND(msg.hWnd)
+                    if not user.IsZoomed(hwnd) and not self.isFullScreen():
+                        dpi = user.GetDpiForWindow(hwnd)
+                        if dpi:
+                            metric = user.GetSystemMetricsForDpi
+                            # Leave the invisible sizing margin outside the client.
+                            # The visible seam is one physical pixel at any scale.
+                            padding = metric(92, dpi)  # SM_CXPADDEDBORDER
+                            dx = max(0, metric(32, dpi) + padding - 1)
+                            dy = max(0, metric(33, dpi) + padding - 1)
+                            rect = wt.RECT.from_address(msg.lParam)
+                            rect.left += dx
+                            rect.right -= dx
+                            rect.bottom -= dy
+                            return True, 0
+            return super().nativeEvent(event_type, message)
 
     def present(self) -> None:
         if self._center_on_show:
