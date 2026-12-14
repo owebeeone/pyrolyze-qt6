@@ -15,12 +15,4 @@ manifest = "pyproject.toml"
 checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
-github_notes = """
-The Qt 6 backend {tag} supports reactive windows, including owned inspectors,
-close requests and minimum sizes. With PyRolyze 0.1.4, `mount_root` also
-supports composite containers, forwarded mounts and stateful moves between
-hosts. Set `allow_empty_root=True` to let a running app temporarily render
-no root. The default behavior is unchanged.
-
-[Qt quickstart](https://github.com/owebeeone/pyrolyze-qt6/blob/{tag}/README.md)
-"""
+github_notes = "pyrolyze-qt6 {tag} adds the Gryth desktop provider, interactive motion and reactive Magic Tabs titles with PyRolyze 0.1.5."
