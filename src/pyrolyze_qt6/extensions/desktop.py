@@ -1,6 +1,8 @@
 # fmt: off
 #@pyrolyze
 # fmt: on
+from dataclasses import dataclass
+from functools import partial
 from PIL.ImageQt import ImageQt
 from pyrolyze.api import (
     advertise_mount,
@@ -15,7 +17,7 @@ from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
 from pyrolyze_qt6.extensions._tab_drag import TabDrag
-from pyrolyze_qt6.extensions.magic_tabs import FloatingTab, _Pane
+from pyrolyze_qt6.extensions.magic_tabs import _TabContents, _Pane
 from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from pyrolyze_qt6.motion import reduced_motion as reduced_motion
 from pyrolyze_qt6.native_host import mount_root as mount_root
@@ -130,6 +132,17 @@ def _flush(layout):
 
 
 @pyrolyze
+def _FloatingPage(board, child):
+    with Window(child.tab.title, on_close_requested=partial(board.request_window_close, child)):
+        with Q.CQWidget():
+            with Q.CQVBoxLayout(motion=Motion.OFF, spacing=0, on_mount=_flush):
+                Q.CQWidget(on_mount=partial(board.host.attach_caption, child), on_unmount=board.host.detach_caption)
+                with Q.CQWidget():
+                    with _TabContents(board, child.tab):
+                        advertise_mount(child.tab.mount_name, target=mount_key(child.tab.mount_name), expose=True)
+
+
+@pyrolyze
 def surface(board, state):
     host = board.host
     with Window(host.title, width=1160, height=790, center=True, min_width=600):
@@ -151,7 +164,7 @@ def surface(board, state):
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):
-                with FloatingTab(board, child):
+                with _FloatingPage(board, child):
                     advertise_mount(
                         child.tab.mount_name,
                         target=mount_key(child.tab.mount_name),
@@ -178,23 +191,7 @@ class Handle(QPushButton):
             super().keyPressEvent(event)
 
 
-class Surface(PanelSurface):
-    def __init__(self, w, m):
-        super().__init__(w, m)
-        if self.kind == "bar":
-            self.shell.backdrop.attach(w, WallpaperLayer(w))
-        self.scroll = QScrollArea(w)
-        self.scroll.setFrameShape(QScrollArea.NoFrame)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.body = QWidget()
-        self.scroll.setWidget(self.body)
-        self.scroll.show()
-        if self.kind == "rail":
-            self.handle = Handle(w)
-            self.handle.shell = self.shell
-            self.handle.setCursor(Qt.SplitHCursor)
-            self.handle.setAccessibleName("Resize sidebar")
-
+class _Header:
     def window(self):
         return self.widget.window()
 
@@ -242,6 +239,68 @@ class Surface(PanelSurface):
         )
         w.raise_()
 
+    def layout_header(self):
+        w = self.widget
+        top = self.header_height
+        if self.float_header is not None:
+            if self.unified and QApplication.platformName() == "windows":
+                # Qt draws the native caption controls on the right. The
+                # expanded title area still belongs to the floating window.
+                top = max(32, w.window().windowHandle().safeAreaMargins().top())
+                w.setStyleSheet(f"background:{self.t.canvas};color:{self.t.text}")
+                self.float_header.setGeometry(w.width() - 274, (top - 22) // 2, 116, 22)
+            elif self.unified:
+                top = max(32, top)
+                self.float_header.setGeometry(w.width() - 126, 4, 116, 22)
+            else:
+                self.float_header.setGeometry(0, 0, w.width(), top)
+            self.float_header.setStyleSheet(
+                f"background:{self.t.accent};color:{self.t.on_accent};padding-left:10px;font-size:13px;font-weight:bold;border-radius:5px"
+            )
+            self.float_header.setText(
+                "⠿  Drag to dock" if self.unified else self.header_text
+            )
+        return top
+
+
+@dataclass
+class Caption(_Header):
+    widget: object
+    shell: object
+    floating: object
+    float_header: object = None
+    last: object = None
+
+    def width(self):
+        return self.widget.width()
+
+    def arrange(self):
+        w = self.widget
+        if QApplication.platformName() == "windows":
+            from pyrolyze._windows_caption import apply_caption
+
+            apply_caption(int(w.window().winId()), dark=self.t.scheme == "dark",
+                          canvas=self.t.canvas, text=self.t.text)
+        w.setFixedHeight(self.layout_header())
+
+
+class Surface(_Header, PanelSurface):
+    def __init__(self, w, m):
+        super().__init__(w, m)
+        if self.kind == "bar":
+            self.shell.backdrop.attach(w, WallpaperLayer(w))
+        self.scroll = QScrollArea(w)
+        self.scroll.setFrameShape(QScrollArea.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.body = QWidget()
+        self.scroll.setWidget(self.body)
+        self.scroll.show()
+        if self.kind == "rail":
+            self.handle = Handle(w)
+            self.handle.shell = self.shell
+            self.handle.setCursor(Qt.SplitHCursor)
+            self.handle.setAccessibleName("Resize sidebar")
+
     def viewport_height(self):
         return self.widget.height()
 
@@ -276,25 +335,7 @@ class Surface(PanelSurface):
             self.handle.setGeometry(width - 7, 0, 7, w.height())
             self.handle.setStyleSheet(f"background:{self.t.accent};border:none")
             self.handle.setVisible(width > 100)
-        top = self.header_height
-        if self.float_header is not None:
-            if self.unified and QApplication.platformName() == "windows":
-                # Qt draws the native caption controls on the right. The
-                # expanded title area still belongs to the floating window.
-                top = max(32, w.window().windowHandle().safeAreaMargins().top())
-                w.setStyleSheet(f"background:{self.t.canvas};color:{self.t.text}")
-                self.float_header.setGeometry(w.width() - 274, (top - 22) // 2, 116, 22)
-            elif self.unified:
-                top = max(32, top)
-                self.float_header.setGeometry(w.width() - 126, 4, 116, 22)
-            else:
-                self.float_header.setGeometry(0, 0, w.width(), top)
-            self.float_header.setStyleSheet(
-                f"background:{self.t.accent};color:{self.t.on_accent};padding-left:10px;font-size:13px;font-weight:bold;border-radius:5px"
-            )
-            self.float_header.setText(
-                "⠿  Drag to dock" if self.unified else self.header_text
-            )
+        top = self.layout_header()
         self.scroll.setGeometry(
             0,
             top,
@@ -494,6 +535,19 @@ def run(root, host, seconds):
         timer.stop()
         if hints is not None and hints.colorScheme() != previous:
             hints.setColorScheme(previous)
+
+
+def window_size(window):
+    if window.isVisible() and not (window.isMaximized() or window.isMinimized() or window.isFullScreen()):
+        return window.width(), window.height()
+
+
+def resize_window(window, width, height):
+    area = window.screen().availableGeometry()
+    width = min(max(600, width), max(1, area.width() - 24))
+    height = min(max(400, height), max(1, area.height() - 64))
+    window.resize(width, height)
+    window.move(area.center() - window.rect().center())
 
 
 def placement(window):
