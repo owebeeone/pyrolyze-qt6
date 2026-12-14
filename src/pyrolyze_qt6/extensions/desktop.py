@@ -200,7 +200,7 @@ class Surface(PanelSurface):
 
     def create_header(self):
         window = self.window()
-        self.unified = QApplication.platformName() == "cocoa" and hasattr(
+        self.unified = QApplication.platformName() in ("cocoa", "windows") and hasattr(
             Qt, "ExpandedClientAreaHint"
         )
         if self.unified:
@@ -215,6 +215,7 @@ class Surface(PanelSurface):
             if visible:
                 window.show()
         header = QLabel(self.widget)
+        header.setAccessibleName("Drag to dock")
         header.setCursor(Qt.OpenHandCursor)
         header.setTextFormat(Qt.PlainText)
         header.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
@@ -277,7 +278,13 @@ class Surface(PanelSurface):
             self.handle.setVisible(width > 100)
         top = self.header_height
         if self.float_header is not None:
-            if self.unified:
+            if self.unified and QApplication.platformName() == "windows":
+                # Qt draws the native caption controls on the right. The
+                # expanded title area still belongs to the floating window.
+                top = max(32, w.window().windowHandle().safeAreaMargins().top())
+                w.setStyleSheet(f"background:{self.t.canvas};color:{self.t.text}")
+                self.float_header.setGeometry(w.width() - 274, (top - 22) // 2, 116, 22)
+            elif self.unified:
                 top = max(32, top)
                 self.float_header.setGeometry(w.width() - 126, 4, 116, 22)
             else:
@@ -453,9 +460,11 @@ def run(root, host, seconds):
     app = root.host.app
     host.set_quit(app.exit)
     timer = QTimer()
-    # The macOS title bar follows Qt's application scheme, outside the widget
-    # stylesheet. Apply it before showing the desk and on live theme changes.
-    hints = app.styleHints() if app.platformName() == "cocoa" else None
+    # Native macOS titles and Qt's expanded Windows caption controls use
+    # the application scheme independently of the widget stylesheet.
+    hints = app.styleHints() if app.platformName() == "cocoa" or (
+        app.platformName() == "windows" and hasattr(Qt, "ExpandedClientAreaHint")
+    ) else None
     if hints is not None:
         previous = hints.colorScheme()
 

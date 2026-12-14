@@ -227,6 +227,7 @@ class TabDrag(QObject):
         self._guides: _Guides | None = None
         self._hovered: PaneHit | None = None
         self._press: _Press | None = None
+        self._transparent: tuple[QWidget, float] | None = None
         self._dragging = False
 
     def set_tab_colors(self, colors: dict[str, str]) -> None:
@@ -368,7 +369,31 @@ class TabDrag(QObject):
             if pause is not None:
                 pause(paused)
 
+    def _expose_destination(self, window: QWidget) -> None:
+        import ctypes as c
+
+        capture = c.windll.user32.GetCapture
+        capture.restype = c.c_void_p
+        original = capture()
+        hidden = self._transparent = window, window.windowOpacity()
+
+        def check_capture() -> None:
+            # Win32 can transfer capture without sending Qt an UngrabMouse.
+            if self._transparent is hidden:
+                if capture() != original:
+                    self._cancel()
+                else:
+                    QTimer.singleShot(32, self, check_capture)
+
+        window.setWindowOpacity(0)
+        if original:
+            check_capture()
+
     def _cancel(self) -> None:
+        hidden, self._transparent = self._transparent, None
+        if hidden is not None:
+            window, opacity = hidden
+            window.setWindowOpacity(opacity)
         if self._press is not None:
             self._pause_strips(False)
         self._press = None
@@ -477,6 +502,10 @@ class TabDrag(QObject):
             if not event.buttons() & Qt.MouseButton.LeftButton:
                 self._cancel()
             elif self._dragging or (point - press.position).manhattanLength() >= QApplication.startDragDistance():
+                if (not self._dragging and isinstance(press.drag.source, Floating)
+                        and QApplication.platformName() == "windows"):
+                    # Retain the mouse grab and Escape while exposing the destination.
+                    self._expose_destination(press.header.window())
                 self._dragging = True
                 cue = self._resolve(press, point)
                 marker.present(cue)
@@ -495,8 +524,15 @@ class TabDrag(QObject):
         if self._dragging:
             drop = marker.drop if marker.painted else None
             release = self._resolve(press, point) if drop is not None else None
+            hidden, self._transparent = self._transparent, None
             self._cancel()
-            press.drag.release(drop, release)
+            try:
+                press.drag.release(drop, release)
+            finally:
+                # A committed move retires the floating window. Restoring
+                # it between the drop and unmount would flash its old frame.
+                if hidden is not None and press.drag.source in self.workbench.presentation.floating:
+                    hidden[0].setWindowOpacity(hidden[1])
         else:
             self._cancel()
             if press.pane is None or not isinstance(press.drag.source, str):
@@ -531,6 +567,28 @@ class TabDrag(QObject):
         under_pointer = QApplication.widgetAt(global_point)
         if root is None or under_pointer is None:
             return None
+        if self._transparent is not None and under_pointer.window() is self._transparent[0]:
+            # widgetAt still reports a fully transparent top-level under
+            # Windows capture. Verify what is actually exposed before looking
+            # inside the destination, including on scaled displays.
+            import ctypes as c
+            from ctypes import wintypes
+
+            window = root.window()
+            hwnd = int(window.winId())
+            local = window.mapFromGlobal(global_point)
+            physical = local * window.devicePixelRatioF()
+            pt = wintypes.POINT(physical.x(), physical.y())
+            user = c.windll.user32
+            user.WindowFromPoint.restype = user.GetAncestor.restype = wintypes.HWND
+            if not user.ClientToScreen(wintypes.HWND(hwnd), c.byref(pt)):
+                return None
+            hit = user.WindowFromPoint(pt)
+            if not hit or user.GetAncestor(wintypes.HWND(hit), 2) != hwnd:
+                return None
+            under_pointer = window.childAt(local)
+            if under_pointer is None:
+                return None
         point = root.mapFromGlobal(global_point)
         for region, pane in self._panes.items():
             if pane is not under_pointer and not pane.isAncestorOf(under_pointer):
