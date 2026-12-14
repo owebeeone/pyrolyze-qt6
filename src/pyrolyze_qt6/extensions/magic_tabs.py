@@ -10,6 +10,7 @@ from PySide6.QtGui import QHoverEvent, QKeyEvent, QWheelEvent
 from PySide6.QtWidgets import QTabWidget, QWidget
 from shiboken6 import isValid
 
+from pyrolyze.api import use_grip
 from pyrolyze.api import advertise_mount, default, keyed, mount_key, pyrolyze, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
 from pyrolyze.motion import Motion
@@ -197,7 +198,8 @@ def FloatingTab(workbench: Workbench, host: Floating) -> None:
     Key the outlet loop by the Floating object so a queued close belongs to
     this native window. The rendered content still uses the logical tab ID.
     """
-    tab = host.tab
+    state = use_grip(workbench._presentation_ref())
+    tab = state.current_tab(host)
     with Window(tab.title, on_close_requested=partial(_request_close, workbench, host)):
         with Q.CQWidget():
             with _TabContents(workbench, tab):

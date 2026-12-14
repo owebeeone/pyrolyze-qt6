@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 from functools import partial
 from PIL.ImageQt import ImageQt
+from pyrolyze.api import use_grip
 from pyrolyze.api import (
     advertise_mount,
     keyed,
@@ -133,7 +134,8 @@ def _flush(layout):
 
 @pyrolyze
 def _FloatingPage(board, child):
-    with Window(child.tab.title, on_close_requested=partial(board.request_window_close, child)):
+    state = use_grip(board._presentation_ref())
+    with Window(state.current_tab(child).title, on_close_requested=partial(board.request_window_close, child)):
         with Q.CQWidget():
             with Q.CQVBoxLayout(motion=Motion.OFF, spacing=0, on_mount=_flush):
                 Q.CQWidget(on_mount=partial(board.host.attach_caption, child), on_unmount=board.host.detach_caption)
