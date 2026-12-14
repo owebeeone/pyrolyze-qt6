@@ -40,11 +40,14 @@ class TabChooser:
 
     def mount(self, pane: QTabWidget) -> None:
         self._pane = pane
+        pane.setUsesScrollButtons(True)
+        pane.setElideMode(Qt.TextElideMode.ElideMiddle)
+        if not self._workbench.show_tab_chooser:
+            self._refresh()
+            return
         button = _ChooserButton(pane)
         button.setObjectName("magic-tabs-chooser")
         button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        pane.setUsesScrollButtons(True)
-        pane.setElideMode(Qt.TextElideMode.ElideMiddle)
         button.clicked.connect(self._open)
         menu = _ChooserMenu(button)
         menu.setObjectName("magic-tabs-choices")
@@ -70,15 +73,16 @@ class TabChooser:
 
     def _refresh(self) -> None:
         pane, button = self._pane, self._button
-        if pane is None or button is None:
+        if pane is None:
             return
         tabs = self._region.tabs
         labels = dict(zip((tab.id for tab in tabs), tab_choice_labels(tabs), strict=True))
-        current = labels.get(self._region.selected, "")
-        button.setText(f"Tabs ({len(tabs)}) ▾")
-        button.setToolTip(f"Choose a tab · {current}")
-        button.setAccessibleName(f"Choose from {len(tabs)} tabs. Current tab {current}")
-        button.setVisible(len(tabs) > 1)
+        if button is not None:
+            current = labels.get(self._region.selected, "")
+            button.setText(f"Tabs ({len(tabs)}) ▾")
+            button.setToolTip(f"Choose a tab · {current}")
+            button.setAccessibleName(f"Choose from {len(tabs)} tabs. Current tab {current}")
+            button.setVisible(len(tabs) > 1)
 
         # The engine may still be attaching pages. Resolve each tab by ID
         # after placement, including when a reordering retained the widget.

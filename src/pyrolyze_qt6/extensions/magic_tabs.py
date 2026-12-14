@@ -6,18 +6,19 @@ from dataclasses import dataclass, field
 from functools import partial
 
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
-from PySide6.QtGui import QKeyEvent, QWheelEvent
+from PySide6.QtGui import QHoverEvent, QKeyEvent, QWheelEvent
 from PySide6.QtWidgets import QTabWidget, QWidget
 from shiboken6 import isValid
 
 from pyrolyze.api import advertise_mount, default, keyed, mount_key, pyrolyze, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
+from pyrolyze.motion import Motion
 from pyrolyze.windows import Window
 from pyrolyze_qt6 import PySide6UiLibrary as Q
 
 from ._tab_chooser import TabChooser
 from ._tab_strip import paint_strip, style_strip
-from ._tab_drag import TAB_ID_PROPERTY, TabDrag, tab_id_at
+from ._tab_drag import TAB_ID_PROPERTY, TabDrag, close_rect, control_modifier, tab_id_at
 
 
 def _identify(tab: Tab, widget: QWidget) -> None:
@@ -51,7 +52,7 @@ class _PaneSelection(QObject):
         self.widget = widget
         self.drag.register(self.region_id, widget)
         self.chooser.mount(widget)
-        style_strip(widget.tabBar())
+        style_strip(widget.tabBar(), self.workbench.closable_tabs)
         widget.installEventFilter(self)
         widget.tabBar().installEventFilter(self)
         self.apply_after_attachment(self.pending)
@@ -82,7 +83,15 @@ class _PaneSelection(QObject):
             if event.type() == QEvent.Type.Paint:
                 paint_strip(bar)
                 return True
-            if event.type() in (QEvent.Type.HoverMove, QEvent.Type.HoverLeave):
+            if isinstance(event, QHoverEvent):
+                if self.workbench.closable_tabs:
+                    point = event.position().toPoint()
+                    index = bar.tabAt(point) if event.type() != QEvent.Type.HoverLeave else -1
+                    on_close = (index >= 0 and bar.isTabEnabled(index)
+                                and close_rect(bar.tabRect(index)).contains(point))
+                    cursor = Qt.CursorShape.ArrowCursor if on_close else Qt.CursorShape.OpenHandCursor
+                    if bar.cursor().shape() != cursor:
+                        bar.setCursor(cursor)
                 bar.update()
         if receiver is bar and isinstance(event, QWheelEvent):
             previous = widget.currentIndex()
@@ -96,20 +105,15 @@ class _PaneSelection(QObject):
         step = self._navigation_step(widget, receiver, event)
         if step == 0 or widget.count() <= 1:
             return False
-        for offset in range(1, widget.count()):
-            index = (widget.currentIndex() + step * offset) % widget.count()
-            if widget.isTabEnabled(index) and widget.isTabVisible(index):
-                if self.pick(index):
-                    widget.setCurrentIndex(index)
-                break
+        self.drag.cycle_pane(self.region_id, widget, step)
         return True
 
     @staticmethod
     def _navigation_step(widget: QTabWidget, receiver: QObject, event: QKeyEvent) -> int:
         key = event.key()
         modifiers = event.modifiers()
-        if modifiers in (Qt.KeyboardModifier.ControlModifier,
-                         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier):
+        control = control_modifier()
+        if modifiers in (control, control | Qt.KeyboardModifier.ShiftModifier):
             if key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
                 backwards = key == Qt.Key.Key_Backtab or bool(modifiers & Qt.KeyboardModifier.ShiftModifier)
                 return -1 if backwards else 1
@@ -145,9 +149,9 @@ class _PaneSelection(QObject):
 @pyrolyze
 def _TabContents(workbench: Workbench, tab: Tab) -> None:
     presentation = use_memo(lambda: _Presentation(workbench, tab.id), deps=(workbench, tab.id))
-    with Q.CQVBoxLayout():
+    with Q.CQVBoxLayout(motion=Motion.OFF):
         with Q.CQWidget():
-            with Q.CQVBoxLayout():
+            with Q.CQVBoxLayout(motion=Motion.OFF):
                 advertise_mount(tab.mount_name, target=default, expose=True)
         # Native unmount visits sibling subtrees in order. This marker runs
         # after the tab content's handlers, even once the Qt loop has stopped.

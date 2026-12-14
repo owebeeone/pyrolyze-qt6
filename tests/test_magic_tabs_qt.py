@@ -11,7 +11,7 @@ import pytest
 
 
 @pytest.mark.parametrize("case", [
-    "splitter", "crowded", "chooser-location", "strip_motion",
+    "splitter", "crowded", "chooser-location", "strip_motion", "close_cursor",
     "round_trip", "replace_workbench", "no_outlet", "replace_float",
     "native_selection", "pointer_selection", "cancel_pointer", "reapply_selection",
     "native_drag", "cancel_drag", "edge_split", "tab_chooser", "responsive", "shutdown_docked", "shutdown_floating",
@@ -163,6 +163,28 @@ def order(region):
 '''
 
 _CASES = {
+    "close_cursor": '''
+desk = Workbench(("left", "right"), bind, closable_tabs=True)
+open_inspector("a")
+open_inspector("b")
+show()
+try:
+    window.resize(1100, 430)
+    flush()
+    bar = pane("left").tabBar()
+    for i in (0, 1):
+        rect = bar.tabRect(i)
+        target = QPoint(rect.right() - 15, rect.center().y())
+        QTest.mouseMove(bar, target)
+        assert bar.cursor().shape() == Qt.CursorShape.ArrowCursor
+        QTest.mouseMove(bar, rect.center())
+        assert bar.cursor().shape() == Qt.CursorShape.OpenHandCursor
+    QTest.mouseMove(bar, target)
+    QTest.mouseMove(window, window.rect().bottomRight() - QPoint(10, 10))
+    assert bar.cursor().shape() == Qt.CursorShape.OpenHandCursor
+finally:
+    root.close()
+''',
     "strip_motion": '''
 from PySide6.QtWidgets import QTabBar
 from pyrolyze.motion import MOTION_POLICY, LayoutMotion, MotionPolicy, Curve
@@ -225,6 +247,7 @@ finally:
     root.close()
 ''',
     "crowded": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True)
 show()
 try:
     window.resize(460, 330)
@@ -262,6 +285,7 @@ finally:
     root.close()
 ''',
     "chooser-location": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True)
 show()
 try:
     window.resize(560, 380)
@@ -439,7 +463,18 @@ try:
     bar.setFocus()
     QTest.keyClick(bar, Qt.Key.Key_Left)
     assert_selected(first)
-    flags = Qt.KeyboardModifier.ControlModifier
+    from PySide6.QtWidgets import QLineEdit
+    assert tabs.cornerWidget() is None
+    flags = Qt.KeyboardModifier.MetaModifier if app.platformName() == "cocoa" else Qt.KeyboardModifier.ControlModifier
+    editor = QLineEdit(tabs.currentWidget())
+    editor.show()
+    editor.setFocus()
+    QTest.keyClick(editor, Qt.Key.Key_Tab, flags)
+    assert_selected(second)
+    flush()
+    QTest.keyClick(edit(tabs.currentWidget()), Qt.Key.Key_Backtab, flags | Qt.KeyboardModifier.ShiftModifier)
+    assert_selected(first)
+    flush()
     QTest.keyClick(tabs, Qt.Key.Key_Tab, flags)
     assert_selected(second)
     flush()
@@ -744,6 +779,14 @@ try:
     button = Qt.MouseButton.LeftButton
     before = desk.snapshot
     QTest.mousePress(handle, button, pos=handle.mapFromGlobal(source))
+    outside = window.mapToGlobal(QPoint(window.width() + 70, 150))
+    QTest.mouseMove(handle, handle.mapFromGlobal(outside))
+    flush()
+    badge, = (w for w in QApplication.topLevelWidgets() if w.objectName() == "magic-tabs-drag-badge")
+    assert badge.isVisible() and not badge.isActiveWindow()
+    frame = badge.frameGeometry()
+    assert min(abs(frame.left() - outside.x()), abs(frame.right() - outside.x())) <= 16
+    assert abs(frame.center().y() - outside.y()) <= 32
     QTest.mouseMove(handle, handle.mapFromGlobal(point))
     flush()
     marker = drop_marker()
@@ -755,6 +798,7 @@ try:
     QTest.mouseRelease(handle, button, pos=handle.mapFromGlobal(point))
     flush()
     assert not guides.isVisible() and guides.feedback is None
+    assert not badge.isVisible()
     after = desk.snapshot
     new, = (region.id for region in after.regions if region.id not in ("left", "right"))
     assert order("right") == (resident,) and order(new) == (inspector,)
@@ -771,6 +815,7 @@ finally:
     root.close()
 ''',
     "tab_chooser": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True)
 show()
 try:
     window.resize(420, 320)
@@ -810,7 +855,7 @@ finally:
     root.close()
 ''',
     "responsive": '''
-desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, responsive=(
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True, responsive=(
     LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
     LayoutVariant("narrow", "single", "single"),
 ))

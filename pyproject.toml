@@ -37,7 +37,11 @@ Documentation = "https://owebeeone.github.io/pyrolyze/"
 Source = "https://github.com/owebeeone/pyrolyze-qt6"
 "Bug Tracker" = "https://github.com/owebeeone/pyrolyze-qt6/issues"
 
+[project.entry-points."pyrolyze.desktop"]
+qt6 = "pyrolyze_qt6.extensions.desktop"
+
 [project.optional-dependencies]
+desktop = ["Pillow>=11"]
 test = ["pytest>=8,<10"]
 
 [project.entry-points."pyrolyze.backends"]

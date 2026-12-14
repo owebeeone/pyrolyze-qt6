@@ -11,7 +11,7 @@ from typing import Any
 from weakref import ref
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QRect, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QRect, QSettings, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractButton, QApplication, QBoxLayout, QFormLayout, QGridLayout, QLayout, QTabWidget, QWidget,
@@ -22,10 +22,18 @@ from pyrolyze.motion import (
 )
 
 
+@cache
+def _mac_accessibility() -> QSettings:
+    # Qt reverses the domain to read com.apple.universalaccess via CFPreferences.
+    return QSettings(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, "universalaccess.apple.com", "")
+
+
 def reduced_motion() -> bool:
     hints = QApplication.styleHints()
     if hasattr(hints, "accessibility") and hasattr(hints.accessibility(), "motionPreference"):
         return hints.accessibility().motionPreference() == Qt.MotionPreference.ReducedMotion
+    if sys.platform == "darwin":
+        return _mac_accessibility().value("reduceMotion", False, type=bool)
     if sys.platform == "win32":
         import ctypes
         enabled = ctypes.c_int()

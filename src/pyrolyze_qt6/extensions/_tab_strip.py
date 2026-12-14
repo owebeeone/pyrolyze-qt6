@@ -10,7 +10,7 @@ from pyrolyze.magic_tabs import TabId
 from pyrolyze.motion import LayoutMotion
 from pyrolyze_qt6.motion import _Move, _state
 
-from ._tab_drag import tab_id_at
+from ._tab_drag import close_rect, tab_id_at
 
 
 class MotionTabBar(QTabBar):
@@ -120,13 +120,20 @@ class MotionTabBar(QTabBar):
         return -1
 
 
-def style_strip(bar: QTabBar) -> None:
+_GRIP_INSET = 20
+_CLOSE_INSET = 25
+
+
+def style_strip(bar: QTabBar, closable: bool = False) -> None:
+    bar._magic_tabs_closable = closable
     bar.setAttribute(Qt.WidgetAttribute.WA_Hover)
     bar.setCursor(Qt.CursorShape.OpenHandCursor)
-    bar.setStyleSheet("QTabBar::tab { padding: 5px 8px; min-height: 18px; }")
+    padding = f"5px {_CLOSE_INSET}px 5px {_GRIP_INSET}px" if closable else "5px 8px"
+    bar.setStyleSheet(f"QTabBar::tab {{ padding: {padding}; min-height: 18px; }}")
 
 
 def paint_strip(bar: QTabBar) -> None:
+    colors = getattr(bar, "_magic_tabs_colors", {})
     if isinstance(bar, MotionTabBar):
         bar.sync()
     hovered = bar.tabAt(bar.mapFromGlobal(QCursor.pos())) if bar.underMouse() else -1
@@ -146,25 +153,35 @@ def paint_strip(bar: QTabBar) -> None:
                 QPointF(x + w + right - 7, y + h), QPointF(x - left + 1, y + h),
             ])
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#193b60" if selected else "#bedbfa" if hovered == index else "#dce5ef"))
+            fill = colors.get("selected", "#193b60") if selected else (
+                colors.get("hover", "#bedbfa") if hovered == index else colors.get("idle", "#dce5ef")
+            )
+            painter.setBrush(QColor(fill))
             painter.drawPolygon(face)
             if selected:
                 painter.save()
                 painter.setClipRegion(QRegion(face.toPolygon()))
-                painter.fillRect(x - left, y + h - 3, w + left, 3, QColor("#2688f2"))
+                painter.fillRect(x - left, y + h - 3, w + left, 3, QColor(colors.get("underline", "#2688f2")))
                 painter.restore()
                 if bar.hasFocus():
-                    painter.setPen(QColor("#ffffff"))
+                    painter.setPen(QColor(colors.get("selected_text", "#ffffff")))
                     painter.setBrush(Qt.BrushStyle.NoBrush)
                     painter.drawRect(rect.adjusted(7, 2, -7, -5))
-            grip = 13 if w >= 62 else 0
+            close = close_rect(rect)
+            show_close = (getattr(bar, "_magic_tabs_closable", False) and (selected or hovered == index)
+                          and not close.isEmpty())
+            grip = 13 if w >= (78 if show_close else 62) else 0
             if grip:
                 painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor("#adcdf0" if selected else "#607995"))
+                painter.setBrush(QColor(colors.get("selected_grip", "#adcdf0") if selected else colors.get("grip", "#607995")))
                 for dx in (11, 15):
                     for dy in (-4, 0, 4):
                         painter.drawEllipse(QPointF(x + dx, y + h / 2 + dy - 1), 1, 1)
-            painter.setPen(QColor("#ffffff" if selected else "#1f3853"))
-            label = rect.adjusted(grip + 7, 0, -8, -2)
+            painter.setPen(QColor(colors.get("selected_text", "#ffffff") if selected else colors.get("text", "#1f3853")))
+            if show_close:
+                center = close.center()
+                painter.drawLine(center + QPoint(-4, -4), center + QPoint(4, 4))
+                painter.drawLine(center + QPoint(-4, 4), center + QPoint(4, -4))
+            label = rect.adjusted(_GRIP_INSET if grip else 7, 0, -_CLOSE_INSET if show_close else -8, -2)
             title = painter.fontMetrics().elidedText(bar.tabText(index), Qt.TextElideMode.ElideMiddle, label.width())
             painter.drawText(label, Qt.AlignmentFlag.AlignCenter, title)

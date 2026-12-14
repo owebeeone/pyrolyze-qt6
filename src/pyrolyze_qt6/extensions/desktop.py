@@ -1,0 +1,488 @@
+# fmt: off
+#@pyrolyze
+# fmt: on
+from PIL.ImageQt import ImageQt
+from pyrolyze.api import (
+    advertise_mount,
+    keyed,
+    mount,
+    mount_key,
+    pyrolyze,
+    use_effect,
+    use_memo,
+)
+from pyrolyze.magic_tabs import FloatingOutlet
+from pyrolyze.motion import Motion
+from pyrolyze.windows import Window, child_windows
+from pyrolyze_qt6.extensions._tab_drag import TabDrag
+from pyrolyze_qt6.extensions.magic_tabs import FloatingTab, _Pane
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
+from pyrolyze_qt6.motion import reduced_motion as reduced_motion
+from pyrolyze_qt6.native_host import mount_root as mount_root
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QScrollArea,
+    QTabWidget,
+    QWidget,
+)
+
+from pyrolyze.desktop import PanelSurface
+
+display_name = "Qt 6"
+
+
+@pyrolyze
+def panel(owner):
+    Q.CQWidget(on_mount=owner.attach, on_unmount=owner.detach)
+
+
+class WallpaperLayer:
+    def __init__(self, widget):
+        self.widget = widget
+        self.label = None
+
+    def bounds(self):
+        w = self.widget
+        win = w.window()
+        if not w.isVisible() or w.size().isEmpty():
+            return None
+        p = w.mapTo(win, QPoint())
+        x, y = p.x(), p.y()
+        return (win.width(), win.height()), (x, y, x + w.width(), y + w.height())
+
+    def draw(self, part):
+        if self.label is None:
+            self.label = QLabel(self.widget)
+            self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.label.setGeometry(self.widget.rect())
+        self.label.setPixmap(QPixmap.fromImage(ImageQt(part)))
+        if isinstance(self.widget, QTabWidget):
+            self.label.raise_()
+        else:
+            self.label.lower()
+        self.label.show()
+
+    def clear(self):
+        if self.label is not None:
+            self.label.hide()
+            self.label.deleteLater()
+            self.label = None
+
+
+class Docking(TabDrag):
+    """Extend the adapter's own press so escape and translated hit tests agree."""
+
+    def register(self, region, pane):
+        super().register(region, pane)
+        self.workbench.host.backdrop.attach(pane, WallpaperLayer(pane), region)
+
+    def unregister(self, region, pane):
+        self.workbench.host.backdrop.detach(pane)
+        super().unregister(region, pane)
+
+    def _track(self, event):
+        press = self._press
+        if (
+            press
+            and press.pane is not None
+            and self._dragging
+            and event.type() == QEvent.MouseButtonRelease
+            and event.button() == Qt.LeftButton
+            and self.workbench.presentation is press.drag.arrangement
+            and not press.pane.window()
+            .frameGeometry()
+            .contains(event.globalPosition().toPoint())
+        ):
+            self._cancel()
+            self.workbench.host.tear_out(
+                press.drag.tab_id, event.globalPosition().toPoint()
+            )
+            return True
+        return super()._track(event)
+
+
+@pyrolyze
+def DockedTabs(board, state):
+    drag = use_memo(lambda: Docking(board), deps=(board,))
+    use_effect(lambda: board.host.bind_tabs(drag), deps=(drag,))
+    use_effect(lambda: drag.arrangement_changed(state), deps=(drag, state))
+    with Q.CQWidget(on_mount=drag.mount, on_unmount=drag.unmount):
+        with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=drag.mount_layout):
+            for region in keyed(state.regions, key=lambda r: r.id):
+                with _Pane(board, region, drag):
+                    for tab in keyed(region.tabs, key=lambda t: t.id):
+                        advertise_mount(
+                            tab.mount_name,
+                            target=mount_key(tab.mount_name),
+                            expose=True,
+                        )
+
+
+def _flush(layout):
+    layout.setContentsMargins(0, 0, 0, 0)
+
+
+@pyrolyze
+def surface(board, state):
+    host = board.host
+    with Window(host.title, width=1160, height=790, center=True, min_width=600):
+        with Q.CQWidget():
+            with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=6):
+                with Q.CQVBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=6):
+                    Q.CQWidget(on_mount=host.bar.attach, on_unmount=host.bar.detach)
+                    Q.CQWidget(
+                        on_mount=host.sidebar.attach, on_unmount=host.sidebar.detach
+                    )
+                with DockedTabs(board, state):
+                    for region in keyed(state.regions, key=lambda r: r.id):
+                        for tab in keyed(region.tabs, key=lambda t: t.id):
+                            advertise_mount(
+                                tab.mount_name,
+                                target=mount_key(tab.mount_name),
+                                expose=True,
+                            )
+        with mount(child_windows):
+            FloatingOutlet(board)
+            for child in keyed(state.floating, key=lambda f: f):
+                with FloatingTab(board, child):
+                    advertise_mount(
+                        child.tab.mount_name,
+                        target=mount_key(child.tab.mount_name),
+                        expose=True,
+                    )
+
+
+class Handle(QPushButton):
+    def mousePressEvent(self, event):
+        self.origin = event.globalPosition().x(), self.shell.sidebar_width
+
+    def mouseMoveEvent(self, event):
+        if event.buttons() and hasattr(self, "origin"):
+            self.shell.resize(
+                self.origin[1] + event.globalPosition().x() - self.origin[0]
+            )
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Left, Qt.Key_Right):
+            self.shell.resize(
+                self.shell.sidebar_width + (10 if event.key() == Qt.Key_Right else -10)
+            )
+        else:
+            super().keyPressEvent(event)
+
+
+class Surface(PanelSurface):
+    def __init__(self, w, m):
+        super().__init__(w, m)
+        if self.kind == "bar":
+            self.shell.backdrop.attach(w, WallpaperLayer(w))
+        self.scroll = QScrollArea(w)
+        self.scroll.setFrameShape(QScrollArea.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.body = QWidget()
+        self.scroll.setWidget(self.body)
+        self.scroll.show()
+        if self.kind == "rail":
+            self.handle = Handle(w)
+            self.handle.shell = self.shell
+            self.handle.setCursor(Qt.SplitHCursor)
+            self.handle.setAccessibleName("Resize sidebar")
+
+    def window(self):
+        return self.widget.window()
+
+    def create_header(self):
+        window = self.window()
+        self.unified = QApplication.platformName() == "cocoa" and hasattr(
+            Qt, "ExpandedClientAreaHint"
+        )
+        if self.unified:
+            visible = window.isVisible()
+            window.setWindowFlags(
+                window.windowFlags()
+                | Qt.ExpandedClientAreaHint
+                | Qt.NoTitleBarBackgroundHint
+            )
+            window.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, False)
+            window.setMinimumWidth(max(390, window.minimumWidth()))
+            if visible:
+                window.show()
+        header = QLabel(self.widget)
+        header.setCursor(Qt.OpenHandCursor)
+        header.setTextFormat(Qt.PlainText)
+        header.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
+        header.setFocusPolicy(Qt.ClickFocus)
+        header.show()
+        return header
+
+    def remove_header(self):
+        self.float_header.hide()
+        self.float_header.deleteLater()
+
+    def place_float(self, point):
+        w = self.widget.window()
+        w.resize(640, 480)
+        bounds = w.screen().availableGeometry()
+        screen = QApplication.screenAt(point)
+        if screen:
+            bounds = screen.availableGeometry()
+        w.move(
+            QPoint(
+                max(bounds.left(), min(point.x() - 320, bounds.right() - 640)),
+                max(bounds.top(), min(point.y() - 12, bounds.bottom() - 100)),
+            )
+        )
+        w.raise_()
+
+    def viewport_height(self):
+        return self.widget.height()
+
+    def width(self):
+        return self.widget.width() - 16
+
+    def begin(self, width):
+        w = self.widget
+        if self.kind == "page":
+            # Magic Tabs wraps both docked and floating panels in a content
+            # host and a page. They are attached only after the panel mounts.
+            host = w.parentWidget()
+            if host is not None and host.parentWidget() is not None:
+                for wrapper in (host, host.parentWidget()):
+                    if wrapper.layout() is not None:
+                        _flush(wrapper.layout())
+        if self.kind == "bar":
+            w.setFixedWidth(self.shell.menu_width())
+            w.setFixedHeight(round(64 * self.a.zoom))
+            w.window().setStyleSheet(
+                f"QWidget {{color:{self.t.text}; background:{self.t.canvas};}} "
+                "QTabWidget::tab-bar {alignment:left;} "
+                f"QTabWidget::pane {{background:{self.t.window}; border:0; padding:0;}}"
+            )
+        if self.kind == "rail":
+            w.setFixedWidth(width)
+            self.handle.setGeometry(width - 7, 0, 7, w.height())
+            self.handle.setStyleSheet(f"background:{self.t.accent};border:none")
+            self.handle.setVisible(width > 100)
+        top = self.header_height
+        if self.float_header is not None:
+            if self.unified:
+                top = max(32, top)
+                self.float_header.setGeometry(w.width() - 126, 4, 116, 22)
+            else:
+                self.float_header.setGeometry(0, 0, w.width(), top)
+            self.float_header.setStyleSheet(
+                f"background:{self.t.accent};color:{self.t.on_accent};padding-left:10px;font-size:13px;font-weight:bold;border-radius:5px"
+            )
+            self.float_header.setText(
+                "⠿  Drag to dock" if self.unified else self.header_text
+            )
+        self.scroll.setGeometry(
+            0,
+            top,
+            w.width() - (7 if self.kind == "rail" else 0),
+            max(0, w.height() - top),
+        )
+        self.scroll.setStyleSheet(
+            "QScrollArea, QWidget {background: "
+            + ("transparent" if self.kind == "bar" else self.bg)
+            + ";}"
+        )
+        thumb = "255,255,255" if self.t.scheme == "dark" else "0,0,0"
+        self.scroll.verticalScrollBar().setStyleSheet(
+            "QScrollBar:vertical {background:transparent; width:13px; margin:0; border:none;}"
+            "QScrollBar::handle:vertical {margin:2px 3px; min-height:26px; border-radius:3px;"
+            f"background:rgba({thumb},100);}}"
+            f"QScrollBar::handle:vertical:hover {{background:rgba({thumb},155);}}"
+            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical "
+            "{height:0; border:none; background:transparent;}"
+            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical "
+            "{background:transparent;}"
+        )
+        self.scroll.viewport().setAutoFillBackground(False)
+        self.body.setAutoFillBackground(False)
+
+    def put(self, item, box, size):
+        key = item.id
+        t = self.t
+        if key not in self.controls:
+            if item.kind in ("label", "hint", "heading", "number"):
+                control = QLabel(self.body)
+                control.setTextFormat(Qt.PlainText)
+                control.setWordWrap(item.kind == "hint")
+            elif item.kind == "input":
+                control = QLineEdit(self.body)
+                control.textEdited.connect(lambda text: self.invoke(key, text))
+            else:
+                control = (QCheckBox if item.kind == "check" else QPushButton)(
+                    self.body
+                )
+                control.clicked.connect(lambda checked=False: self.invoke(key))
+                if isinstance(control, QPushButton):
+                    from PySide6.QtGui import QShortcut
+
+                    accept = QShortcut(Qt.Key_Return, control)
+                    accept.setContext(Qt.WidgetShortcut)
+                    accept.activated.connect(control.click)
+                control.setCursor(Qt.PointingHandCursor)
+                if item.kind in ("choice", "card"):
+                    control.setCheckable(True)
+            self.controls[key] = control
+            control.setObjectName("desktop." + key)
+            control.show()
+        c = self.controls[key]
+        c.setGeometry(*box)
+        c.setEnabled(item.enabled)
+        c.setAccessibleName(self.accessible(item))
+        bg = self.bg
+        border = "transparent"
+        ink = t.text
+        if isinstance(c, QLineEdit):
+            c.setPlaceholderText(item.label)
+            if c.text() != item.value:
+                c.setText(item.value)
+            border = t.panel
+        else:
+            c.setText(item.label)
+        if isinstance(c, QLabel):
+            if item.kind == "number":
+                c.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        elif not isinstance(c, QLineEdit) and c.isCheckable():
+            c.setChecked(bool(item.value))
+            border = t.accent if item.value else t.panel
+        else:
+            border = t.panel if self.kind != "rail" else t.window
+        if item.kind == "primary":
+            bg = t.accent
+            ink = t.on_accent
+        if item.kind == "card" and item.image is not None:
+            pix = QPixmap.fromImage(ImageQt(item.image))
+            c.setIcon(QIcon(pix))
+            c.setIconSize(pix.size())
+        line = 2 if item.kind in ("choice", "card") and item.value else 1
+        weight = 650 if item.kind == "heading" else 400
+        align = "text-align:left;" if item.kind == "card" else ""
+        c.setStyleSheet(
+            f"* {{color:{ink};background:{bg};font-size:{size}px;font-weight:{weight};"
+            f"border:{line}px solid {border};border-radius:6px;padding:3px;{align}}}"
+            f"QPushButton:hover {{border:2px solid {t.accent};}} *:focus {{border:2px dashed {t.text};}}"
+            f"QPushButton:pressed {{background:{t.panel};color:{t.text};}} *:disabled {{color:#868e99;}}"
+        )
+
+    def end(self, height):
+        self.body.resize(
+            max(1, self.widget.width() - 20),
+            height if self.kind != "bar" else self.widget.height(),
+        )
+
+    def remove(self, c):
+        c.hide()
+        c.deleteLater()
+
+    def close(self):
+        if self.float_header is not None:
+            self.remove_header()
+        self.shell.backdrop.detach(self.widget)
+        self.scroll.deleteLater()
+
+    def focus_control(self, key):
+        self.controls[key].setFocus()
+
+    def focus(self):
+        self.controls["menu"].setFocus()
+
+    def menu(self, items):
+        menu = QMenu(self.widget)
+        t = self.t
+        menu.setStyleSheet(
+            f"QMenu {{background:{t.window};color:{t.text};padding:8px}} QMenu::item {{padding:7px 22px}} QMenu::item:selected {{background:{t.accent}}}"
+        )
+        choices = {}
+        for item in items:
+            if item.kind == "heading":
+                menu.addSection(item.label)
+            else:
+                a = menu.addAction(item.label)
+                a.setEnabled(item.enabled)
+                choices[a] = item
+        chosen = choices.get(
+            menu.exec(
+                self.controls["menu"].mapToGlobal(
+                    self.controls["menu"].rect().bottomLeft()
+                )
+            )
+        )
+        menu.deleteLater()
+        if chosen and chosen.action:
+            chosen.action()
+
+
+class Keys(QObject):
+    def eventFilter(self, obj, event):
+        if (
+            event.type() == QEvent.KeyPress
+            and not QApplication.activePopupWidget()
+            and not QApplication.activeModalWidget()
+            and not isinstance(QApplication.focusWidget(), QLineEdit)
+        ):
+            combo = event.keyCombination()
+            from PySide6.QtGui import QKeySequence
+
+            chord = (
+                QKeySequence(combo)
+                .toString()
+                .replace("Ctrl+", "Mod+")
+                .replace("Meta+", "Mod+")
+            )
+            return self.shell.shortcut(chord)
+        return False
+
+
+def run(root, host, seconds):
+    app = root.host.app
+    host.set_quit(app.exit)
+    timer = QTimer()
+    # The macOS title bar follows Qt's application scheme, outside the widget
+    # stylesheet. Apply it before showing the desk and on live theme changes.
+    hints = app.styleHints() if app.platformName() == "cocoa" else None
+    if hints is not None:
+        previous = hints.colorScheme()
+
+        def sync_scheme():
+            dark = host.appearance.palette.scheme == "dark"
+            scheme = Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light
+            if hints.colorScheme() != scheme:
+                hints.setColorScheme(scheme)
+
+        sync_scheme()
+        timer.timeout.connect(sync_scheme)
+    timer.timeout.connect(host.tick)
+    timer.start(32)
+    keys = Keys()
+    keys.shell = host
+    app.installEventFilter(keys)
+    timeout = QTimer()
+    if seconds:
+        timeout.setSingleShot(True)
+        timeout.timeout.connect(app.quit)
+        timeout.start(round(seconds * 1000))
+    try:
+        return root.host.exec()
+    finally:
+        app.removeEventFilter(keys)
+        timeout.stop()
+        timer.stop()
+        if hints is not None and hints.colorScheme() != previous:
+            hints.setColorScheme(previous)
+
+
+def placement(window):
+    """Return a callback that restores the main window geometry."""
+    geometry = window.saveGeometry()
+    return lambda w: w.restoreGeometry(geometry)

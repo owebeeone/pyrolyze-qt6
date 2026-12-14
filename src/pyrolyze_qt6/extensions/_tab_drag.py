@@ -1,17 +1,37 @@
 """In-window tab dragging against the realized Qt panes."""
 
 from dataclasses import dataclass
+from functools import partial
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QRect, QTimer, Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPaintEvent, QPainter, QPalette, QPen, QRegion
-from PySide6.QtWidgets import QApplication, QLayout, QStyle, QTabBar, QTabWidget, QWidget
+from PySide6.QtCore import QCoreApplication, QEasingCurve, QEvent, QObject, QPoint, QRect, QTimer, Qt, QVariantAnimation
+from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QKeySequence, QShortcut, QMouseEvent, QPaintEvent, QPainter, QPalette, QPen, QRegion
+from PySide6.QtWidgets import QApplication, QLabel, QLayout, QStyle, QTabBar, QTabWidget, QWidget
 
-from pyrolyze.magic_tabs import Arrangement, Rejected, TabId, Workbench
+from pyrolyze.magic_tabs import Arrangement, Floating, Rejected, TabId, Workbench
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit
 
 
 TAB_ID_PROPERTY = "pyrolyzeMagicTabId"
+
+
+def control_modifier() -> Qt.KeyboardModifier:
+    # Cocoa normally maps physical Control to Qt's Meta modifier.
+    if QGuiApplication.platformName() == "cocoa" and not QCoreApplication.testAttribute(
+        Qt.ApplicationAttribute.AA_MacDontSwapCtrlAndMeta
+    ):
+        return Qt.KeyboardModifier.MetaModifier
+    return Qt.KeyboardModifier.ControlModifier
+
+
+def close_sequence() -> QKeySequence:
+    # Explicitly use W even on platforms whose first Close binding is Ctrl-F4.
+    modifier = Qt.KeyboardModifier.ControlModifier
+    if QGuiApplication.platformName() == "cocoa" and QCoreApplication.testAttribute(
+        Qt.ApplicationAttribute.AA_MacDontSwapCtrlAndMeta
+    ):
+        modifier = Qt.KeyboardModifier.MetaModifier
+    return QKeySequence(modifier | Qt.Key.Key_W)
 
 
 def tab_id_at(pane: QTabWidget, index: int) -> TabId | None:
@@ -25,8 +45,17 @@ def tab_id_at(pane: QTabWidget, index: int) -> TabId | None:
 @dataclass(frozen=True, slots=True)
 class _Press:
     drag: DockDrag
-    pane: QTabWidget
+    pane: QTabWidget | None
     position: QPoint
+    header: QWidget
+    closing: bool = False
+
+
+def close_rect(tab: QRect) -> QRect:
+    """Leave the sloped seam and the leading drag grip out of the close target."""
+    if tab.width() < 46:
+        return QRect()
+    return QRect(tab.right() - 23, tab.center().y() - 8, 17, 17)
 
 
 class _Guides(QWidget):
@@ -37,17 +66,36 @@ class _Guides(QWidget):
         self.setObjectName("magic-tabs-drag-guides")
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.feedback: DragFeedback | None = None
+        flags = Qt.WindowType
+        self.badge = QLabel(self, flags.ToolTip | flags.FramelessWindowHint
+                           | flags.WindowDoesNotAcceptFocus | flags.WindowTransparentForInput)
+        self.badge.setObjectName("magic-tabs-drag-badge")
+        self.badge.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.badge.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.badge.setTextFormat(Qt.TextFormat.PlainText)
+        self.badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.badge.setStyleSheet("background: #142943; color: white; font: bold 12px;"
+                                "border: 1px solid white; border-radius: 6px;")
         self.hide()
 
     def present(self, feedback: DragFeedback | None) -> None:
         self.feedback = feedback
         if feedback is None:
+            self.badge.hide()
             self.hide()
             return
         self.setGeometry(self.parentWidget().rect())
         self.raise_()
         self.show()
         self.update()
+        x, y, w, h = feedback.badge.bounds
+        self.badge.setText(self.badge.fontMetrics().elidedText(
+            feedback.badge.text, Qt.TextElideMode.ElideRight, w - 6,
+        ))
+        self.badge.resize(w, h)
+        self.badge.move(self.mapToGlobal(QPoint(x, y)))
+        self.badge.show()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         feedback = self.feedback
@@ -59,14 +107,13 @@ class _Guides(QWidget):
         font.setPixelSize(12)
         font.setBold(True)
         painter.setFont(font)
-        for label in (*feedback.zones, feedback.badge):
-            badge = label is feedback.badge
+        for label in feedback.zones:
             active = label is feedback.active
             rect = QRect(*label.bounds).adjusted(1, 1, -1, -1)
-            painter.setBrush(QColor("#142943" if badge else "#075fc6" if active else "#eef6ff"))
-            painter.setPen(QPen(QColor("#ffffff" if badge or active else "#2471c9"), 2 if active else 1))
+            painter.setBrush(QColor("#075fc6" if active else "#eef6ff"))
+            painter.setPen(QPen(QColor("#ffffff" if active else "#2471c9"), 2 if active else 1))
             painter.drawRoundedRect(rect, 6, 6)
-            painter.setPen(QColor("#ffffff" if badge or active else "#123d73"))
+            painter.setPen(QColor("#ffffff" if active else "#123d73"))
             text = painter.fontMetrics().elidedText(label.text, Qt.TextElideMode.ElideRight, rect.width() - 6)
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
         painter.end()
@@ -158,15 +205,23 @@ class _Handle(QWidget):
         painter.end()
 
 
+def set_strip_colors(bar: QTabBar, colors: dict[str, str]) -> None:
+    """Set optional per-strip colors without changing tab geometry or input."""
+    bar._magic_tabs_colors = dict(colors)
+    bar.update()
+
+
 class TabDrag(QObject):
     """Own the native gesture and its preview for one mounted workbench."""
 
     def __init__(self, workbench: Workbench) -> None:
         super().__init__()
         self.workbench = workbench
+        self._tab_colors: dict[str, str] | None = None
         self._splitters = Splitters(workbench)
         self._handles: list[_Handle] = []
         self._panes: dict[str, QTabWidget] = {}
+        self._shortcuts: list[QShortcut] = []
         self._root: QWidget | None = None
         self._marker: _Marker | None = None
         self._guides: _Guides | None = None
@@ -174,12 +229,68 @@ class TabDrag(QObject):
         self._press: _Press | None = None
         self._dragging = False
 
+    def set_tab_colors(self, colors: dict[str, str]) -> None:
+        """Apply a palette to current and future tab strips on this workbench."""
+        self._tab_colors = dict(colors)
+        for pane in self._panes.values():
+            set_strip_colors(pane.tabBar(), self._tab_colors)
+
     def mount(self, root: QWidget) -> None:
         self._root = root
         self._marker = _Marker(root)
         self._guides = _Guides(root)
+        # Cocoa can consume Control-Tab before a widget sees KeyPress.
+        # Register once per workbench and resolve the pane at activation time.
+        control = control_modifier()
+        for mods, step in ((control, 1), (control | Qt.KeyboardModifier.ShiftModifier, -1)):
+            shortcut = QShortcut(QKeySequence(mods | Qt.Key.Key_Tab), root)
+            shortcut.activated.connect(partial(self._cycle, step))
+            self._shortcuts.append(shortcut)
+        if self.workbench.closable_tabs:
+            close = QShortcut(close_sequence(), root)
+            close.activated.connect(self._close_selected)
+            self._shortcuts.append(close)
         QApplication.instance().installEventFilter(self)
         self._schedule_layout()
+
+    def _focused_pane(self) -> QTabWidget | None:
+        focus = QApplication.focusWidget()
+        while focus is not None and not isinstance(focus, QTabWidget) and not focus.isWindow():
+            focus = focus.parentWidget()
+        return focus if isinstance(focus, QTabWidget) else None
+
+    def _close_selected(self) -> None:
+        if self._press or self._splitters.active or QApplication.activePopupWidget():
+            return
+        focus = self._focused_pane()
+        if focus is None:
+            self.workbench.close_selected()
+        else:
+            for region, pane in self._panes.items():
+                if pane is focus:
+                    self.workbench.close_selected(region)
+                    return
+
+    def _cycle(self, step: int) -> None:
+        if self._press or self._splitters.active or QApplication.activePopupWidget():
+            return
+        focus = self._focused_pane()
+        if focus is not None:
+            region = next((key for key, widget in self._panes.items() if widget is focus), None)
+        else:
+            region = self.workbench.tab_cycle_region()
+        if region is not None and region in self._panes:
+            self.cycle_pane(region, self._panes[region], step)
+
+    def cycle_pane(self, region: str, pane: QTabWidget, step: int) -> None:
+        for offset in range(1, pane.count()):
+            index = (pane.currentIndex() + step * offset) % pane.count()
+            if pane.isTabEnabled(index) and pane.isTabVisible(index):
+                tab_id = tab_id_at(pane, index)
+                if tab_id is not None and not isinstance(self.workbench.select(tab_id, from_region=region), Rejected):
+                    pane.setCurrentIndex(index)
+                    pane.tabBar().setFocus()
+                break
 
     def mount_layout(self, layout: QLayout) -> None:
         # The engine still owns the pane children and their mounts. The shared
@@ -190,6 +301,10 @@ class TabDrag(QObject):
 
     def unmount(self, root: QWidget) -> None:
         if root is self._root:
+            for shortcut in self._shortcuts:
+                shortcut.setEnabled(False)
+                shortcut.deleteLater()
+            self._shortcuts.clear()
             QApplication.instance().removeEventFilter(self)
             self._cancel()
             if self._marker is not None:
@@ -208,6 +323,8 @@ class TabDrag(QObject):
         if region in self._panes:
             self._cancel()
         self._panes[region] = pane
+        if self._tab_colors is not None:
+            set_strip_colors(pane.tabBar(), self._tab_colors)
         self._schedule_layout()
 
     def unregister(self, region: str, pane: QTabWidget) -> None:
@@ -289,7 +406,7 @@ class TabDrag(QObject):
             if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
                 if event.button() == Qt.MouseButton.LeftButton:
                     return self._begin(receiver, event)
-            elif self._press is not None and receiver is self._press.pane.tabBar():
+            elif self._press is not None and receiver is self._press.header:
                 return self._track(event)
 
         press = self._press
@@ -302,8 +419,21 @@ class TabDrag(QObject):
             self._cancel()
         return False
 
+    def bind_floating(self, header: QWidget, host: Floating) -> None:
+        header._magic_tabs_float = host
+        if self.workbench.closable_tabs:
+            close = QShortcut(close_sequence(), header)
+            close.activated.connect(partial(self.workbench.request_window_close, host))
+
     def _begin(self, receiver: QObject, event: QMouseEvent) -> bool:
         self._cancel()
+        host = getattr(receiver, "_magic_tabs_float", None)
+        if isinstance(receiver, QWidget) and host in self.workbench.presentation.floating:
+            self._press = _Press(DockDrag(self.workbench, host, host.tab.id), None,
+                                 event.globalPosition().toPoint(), receiver)
+            self._pause_strips(True)
+            receiver.setFocus(Qt.FocusReason.MouseFocusReason)
+            return True
         if not isinstance(receiver, QTabBar):
             return False
         for region, pane in self._panes.items():
@@ -312,8 +442,11 @@ class TabDrag(QObject):
                 tab_id = tab_id_at(pane, index)
                 if tab_id is not None and pane.isTabEnabled(index) and pane.isTabVisible(index):
                     # Wait to select until release so a canceled drag cannot select its source.
+                    closing = self.workbench.closable_tabs and close_rect(receiver.tabRect(index)).contains(
+                        event.position().toPoint()
+                    )
                     self._press = _Press(DockDrag(self.workbench, region, tab_id), pane,
-                                         event.globalPosition().toPoint())
+                                         event.globalPosition().toPoint(), receiver, closing)
                     self._pause_strips(True)
                     receiver.setFocus(Qt.FocusReason.MouseFocusReason)
                     return True
@@ -330,6 +463,16 @@ class TabDrag(QObject):
             self._cancel()
             return True
         point = event.globalPosition().toPoint()
+        if press.closing and press.pane is not None:
+            if event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+                self._cancel()
+                bar = press.pane.tabBar()
+                pos = event.position().toPoint()
+                index = bar.tabAt(pos)
+                if (tab_id_at(press.pane, index) == press.drag.tab_id and press.pane.isTabEnabled(index)
+                        and close_rect(bar.tabRect(index)).contains(pos)):
+                    self.workbench.close(press.drag.tab_id)
+            return True
         if event.type() == QEvent.Type.MouseMove:
             if not event.buttons() & Qt.MouseButton.LeftButton:
                 self._cancel()
@@ -339,8 +482,12 @@ class TabDrag(QObject):
                 marker.present(cue)
                 if self._guides is not None and self._root is not None:
                     local = self._root.mapFromGlobal(point)
+                    # Keep targets in workbench coordinates but constrain the badge to the display.
+                    screen = QApplication.screenAt(point)
+                    viewport = (screen.availableGeometry().translated(-self._root.mapToGlobal(QPoint()))
+                                if screen else QRect(local.x() - 512, local.y() - 512, 1024, 1024))
                     self._guides.present(press.drag.feedback(
-                        self._hovered, (local.x(), local.y()), self._root.rect().getRect(), cue,
+                        self._hovered, (local.x(), local.y()), viewport.getRect(), cue,
                     ))
             return True
         if event.type() != QEvent.Type.MouseButtonRelease or event.button() != Qt.MouseButton.LeftButton:
@@ -352,6 +499,8 @@ class TabDrag(QObject):
             press.drag.release(drop, release)
         else:
             self._cancel()
+            if press.pane is None or not isinstance(press.drag.source, str):
+                return True
             index = press.pane.tabBar().tabAt(event.position().toPoint())
             if tab_id_at(press.pane, index) == press.drag.tab_id and press.pane.isTabEnabled(index):
                 if not isinstance(self.workbench.select(press.drag.tab_id, from_region=press.drag.source), Rejected):
@@ -360,11 +509,11 @@ class TabDrag(QObject):
 
     def _invalidates_geometry(self, press: _Press, receiver: QObject, kind: QEvent.Type) -> bool:
         if kind == QEvent.Type.UngrabMouse:
-            return receiver is press.pane.tabBar()
+            return receiver is press.header
         root = self._root
         if root is None:
             return False
-        window = root.window()
+        window = press.header.window()
         if kind == QEvent.Type.WindowDeactivate:
             return receiver in (window, window.windowHandle())
         if kind in (

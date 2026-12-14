@@ -10,6 +10,20 @@ import pytest
 from pyrolyze_qt6 import PySide6UiLibrary as Qt
 
 
+@pytest.mark.parametrize("reduce", [True, False])
+def test_old_qt_macos_uses_reduce_motion_instead_of_combo_effects(monkeypatch, reduce):
+    from types import SimpleNamespace
+    from pyrolyze_qt6 import motion
+
+    hints = SimpleNamespace(accessibility=lambda: object())
+    app = SimpleNamespace(styleHints=lambda: hints, isEffectEnabled=lambda _: reduce)
+    monkeypatch.setattr(motion, "QApplication", app)
+    monkeypatch.setattr(motion, "sys", SimpleNamespace(platform="darwin"))
+    settings = SimpleNamespace(value=lambda key, default, type: reduce if key == "reduceMotion" else default)
+    monkeypatch.setattr(motion, "_mac_accessibility", lambda: settings)
+    assert motion.reduced_motion() is reduce
+
+
 def test_generated_motion():
     for kind, spec in Qt.WIDGET_SPECS.items():
         supported = "palette" in spec.props or kind in {
