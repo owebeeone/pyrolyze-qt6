@@ -197,7 +197,7 @@ class Controller(QObject):
             return
         obj = self.parent()
         policy = self.binding.policy(self.baseline)
-        mode = policy.mode.restrict(Mode.REDUCED) if reduced_motion() else policy.mode
+        mode = policy.effective_mode(reduced_motion())
         self.mode = mode
         local = self.binding.local
         if self.strip is not None and shiboken6.isValid(self.strip):
