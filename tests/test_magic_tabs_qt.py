@@ -12,7 +12,7 @@ import pytest
 
 @pytest.mark.parametrize("case", [
     "splitter", "crowded", "chooser-location", "strip_motion", "close_cursor",
-    "round_trip", "replace_workbench", "no_outlet", "replace_float",
+    "round_trip", "replace_workbench", "no_outlet", "replace_float", "double_click_dock",
     "native_selection", "pointer_selection", "cancel_pointer", "reapply_selection",
     "native_drag", "cancel_drag", "edge_split", "tab_chooser", "responsive", "shutdown_docked", "shutdown_floating",
 ])
@@ -421,6 +421,40 @@ try:
     assert isinstance(desk.detach(tab_id), Rejected)
     flush()
     assert desk.snapshot is before and pane("left").count() == 1
+finally:
+    root.close()
+''',
+    "double_click_dock": '''
+from pyrolyze_qt6.extensions._tab_drag import TabDrag
+
+desk = Workbench(("left", "right"), bind, allow_detach=True, closable_tabs=True, on_closed=on_closed)
+show()
+try:
+    tab_id = open_inspector()
+    flush()
+    edit(window).click()
+    flush()
+    for home in ("left", "right"):
+        if home == "right":
+            desk.move(tab_id, region=home)
+            flush()
+        assert isinstance(desk.detach(tab_id), Applied)
+        flush()
+        host, = desk.presentation.floating
+        floating = next(w for w in QApplication.topLevelWidgets() if w.windowTitle() == "Inspector" and w.isVisible())
+        header = QLabel("Drag to dock", floating)
+        header.show()
+        # The mounted workbench filters events on any header bound to this host.
+        TabDrag(desk).bind_floating(header, host)
+        QTest.mouseClick(header, Qt.LeftButton)
+        QTest.mouseDClick(header, Qt.RightButton)
+        flush()
+        assert desk.presentation.floating == (host,)
+        QTest.mouseDClick(header, Qt.LeftButton)
+        flush()
+        assert not desk.presentation.floating and order(home) == (tab_id,)
+        assert edit(pane(home)).text() == "Edits: 1"
+        assert ("closed", tab_id) not in events and ("release", tab_id) not in events
 finally:
     root.close()
 ''',

@@ -153,6 +153,62 @@ def _surface_layout(host, layout):
         layout.setSpacing(0)
 
 
+def _mac_title_bar():
+    return QApplication.platformName() == "cocoa" and hasattr(Qt, "ExpandedClientAreaHint")
+
+
+def _hide_mac_title(window):
+    # On Cocoa winId() is an NSView. Hide only the NSWindow's title text:
+    # removing Qt.WindowTitleHint also removes the native window controls.
+    # Keep the window's actual name for accessibility and the Window menu.
+    import ctypes as c
+
+    objc = c.CDLL(None)
+    ptr = c.c_void_p
+    selector = c.CFUNCTYPE(ptr, c.c_char_p)(("sel_registerName", objc))
+    get_window = c.CFUNCTYPE(ptr, ptr, ptr)(("objc_msgSend", objc))
+    set_visibility = c.CFUNCTYPE(None, ptr, ptr, c.c_long)(("objc_msgSend", objc))
+    native = get_window(int(window.winId()), selector(b"window"))
+    if native:
+        set_visibility(native, selector(b"setTitleVisibility:"), 1)  # NSWindowTitleHidden
+
+
+def _title_layout(layout):
+    # Cocoa's safe-area inset describes the height of the caption, not the
+    # horizontal space occupied by its three native buttons. Use logical points
+    # independent of the user's content zoom and the screen's pixel ratio.
+    layout.setContentsMargins(80 if _mac_title_bar() else 0, 0, 0, 0)
+
+
+class _TitleDrag(QObject):
+    offset = None
+
+    def eventFilter(self, widget, event):
+        kind = event.type()
+        if kind == QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
+            window = widget.window()
+            handle = window.windowHandle()
+            if not handle or window.isFullScreen():
+                return False
+            # Cocoa can decline a native move for an expanded client area.
+            # In that case keep the cursor anchored in global coordinates.
+            if not handle.startSystemMove():
+                self.offset = event.globalPosition().toPoint() - window.frameGeometry().topLeft()
+            return True
+        if self.offset is not None:
+            if kind == QEvent.MouseMove and event.buttons() & Qt.LeftButton:
+                widget.window().move(event.globalPosition().toPoint() - self.offset)
+                return True
+            if kind in (QEvent.MouseButtonRelease, QEvent.UngrabMouse, QEvent.Hide, QEvent.WindowDeactivate):
+                self.offset = None
+        return False
+
+
+def _title_drag_space(widget):
+    if _mac_title_bar():
+        widget.installEventFilter(_TitleDrag(widget))
+
+
 @pyrolyze
 def _TitleButton(host):
     appearance = use_grip(host.appearance_ref())
@@ -163,13 +219,16 @@ def _TitleButton(host):
         f"font-size:{size}px; font-weight:600; padding:2px 10px; border-radius:4px;}}"
         f"QPushButton:hover {{background:{t.panel};}} QPushButton:focus {{border-color:{t.accent};}}"
     )
-    with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_flush, spacing=0):
+    with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_title_layout, spacing=0):
         Q.CQPushButton(
             "☰  " + host.title, objectName="desktop.menu", accessibleName=host.title + " menu",
             styleSheet=style, maximumWidth=max(96, size * 8), minimumHeight=30,
             on_clicked=lambda *_: host.popup(), on_mount=host.bar.attach, on_unmount=host.bar.detach,
         )
-        Q.CQWidget(objectName="title-drag-space", minimumHeight=max(32, round(36 * appearance.zoom)))
+        Q.CQWidget(
+            objectName="title-drag-space", minimumHeight=max(32, round(36 * appearance.zoom)),
+            on_mount=_title_drag_space,
+        )
 
 
 @pyrolyze
@@ -307,6 +366,11 @@ class Caption(_Header):
     floating: object
     float_header: object = None
     last: object = None
+
+    def __post_init__(self):
+        # Only the caption background moves the window. The dock label has
+        # its own mouse handler in TabDrag and remains a separate target.
+        _title_drag_space(self.widget)
 
     def width(self):
         return self.widget.width()
@@ -514,7 +578,7 @@ class Surface(_Header, PanelSurface):
 
 
 class TitleMenu(PanelSurface):
-    """Bridge the declarative menu button to the native Windows caption."""
+    """Bridge the declarative menu button to the native window caption."""
     menu = Surface.menu
     focus = Surface.focus
 
@@ -530,16 +594,19 @@ class TitleMenu(PanelSurface):
         if not isinstance(window, QMainWindow):
             return
         t = self.shell.appearance.palette
-        unified = QApplication.platformName() == "windows" and hasattr(Qt, "ExpandedClientAreaHint")
+        windows_caption = QApplication.platformName() == "windows" and hasattr(Qt, "ExpandedClientAreaHint")
+        unified = windows_caption or _mac_title_bar()
         if unified and not window.windowFlags() & Qt.ExpandedClientAreaHint:
             visible = window.isVisible()
-            flags = window.windowFlags() | Qt.CustomizeWindowHint | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+            flags = window.windowFlags() | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+            if windows_caption:
+                flags |= Qt.CustomizeWindowHint
             window.setWindowFlags(flags)
             window.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, False)
             if visible:
                 window.show()
         handle = window.windowHandle()
-        if unified and handle:
+        if windows_caption and handle:
             # QWidget normalizes title hints. Clear only the caption text on
             # QWindow, retaining high bits such as CustomizeWindowHint.
             flags = Qt.WindowType(int(window.windowFlags()) & ~int(Qt.WindowTitleHint))
@@ -550,6 +617,8 @@ class TitleMenu(PanelSurface):
             return
         self.last = (t, height, window)
         self.t = t
+        if _mac_title_bar():
+            _hide_mac_title(window)
         if QApplication.platformName() == "windows" and not unified:
             from pyrolyze._windows_caption import apply_caption
             apply_caption(int(window.winId()), dark=t.scheme == "dark", canvas=t.canvas, text=t.text)

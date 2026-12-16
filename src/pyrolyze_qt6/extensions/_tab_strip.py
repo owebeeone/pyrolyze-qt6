@@ -128,14 +128,33 @@ def style_strip(bar: QTabBar, closable: bool = False) -> None:
     bar._magic_tabs_closable = closable
     bar.setAttribute(Qt.WidgetAttribute.WA_Hover)
     bar.setCursor(Qt.CursorShape.OpenHandCursor)
-    padding = f"5px {_CLOSE_INSET}px 5px {_GRIP_INSET}px" if closable else "5px 8px"
-    bar.setStyleSheet(f"QTabBar::tab {{ padding: {padding}; min-height: 18px; }}")
+    scale = getattr(bar, "_magic_tabs_scale", 1.0)
+    left, right = (_GRIP_INSET, _CLOSE_INSET) if closable else (8, 8)
+    padding = " ".join(f"{round(value * scale)}px" for value in (5, right, 5, left))
+    bar.setStyleSheet(f"QTabBar::tab {{ padding: {padding}; min-height: {round(18 * scale)}px; }}")
+
+
+def scale_strip(pane: QTabWidget, zoom: float, font_scale: float) -> None:
+    bar = pane.tabBar()
+    scale = zoom * font_scale
+    bar._magic_tabs_scale = max(0.7, scale)
+    font = bar.font()
+    font.setPixelSize(max(7, round(13 * scale)))
+    bar.setFont(font)
+    style_strip(bar, getattr(bar, "_magic_tabs_closable", False))
+    if (chooser := pane.cornerWidget()) is not None:
+        chooser.setFont(font)
+        chooser.updateGeometry()
+    bar.updateGeometry()
+    pane.updateGeometry()
+    bar.update()
 
 
 def paint_strip(bar: QTabBar) -> None:
     colors = getattr(bar, "_magic_tabs_colors", {})
     if isinstance(bar, MotionTabBar):
         bar.sync()
+    scale = getattr(bar, "_magic_tabs_scale", 1.0)
     hovered = bar.tabAt(bar.mapFromGlobal(QCursor.pos())) if bar.underMouse() else -1
     with QPainter(bar) as painter:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -167,21 +186,23 @@ def paint_strip(bar: QTabBar) -> None:
                     painter.setPen(QColor(colors.get("selected_text", "#ffffff")))
                     painter.setBrush(Qt.BrushStyle.NoBrush)
                     painter.drawRect(rect.adjusted(7, 2, -7, -5))
-            close = close_rect(rect)
+            close = close_rect(rect, bar)
             show_close = (getattr(bar, "_magic_tabs_closable", False) and (selected or hovered == index)
                           and not close.isEmpty())
-            grip = 13 if w >= (78 if show_close else 62) else 0
+            grip = 13 if w >= (78 if show_close else 62) * scale else 0
             if grip:
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(QColor(colors.get("selected_grip", "#adcdf0") if selected else colors.get("grip", "#607995")))
                 for dx in (11, 15):
                     for dy in (-4, 0, 4):
-                        painter.drawEllipse(QPointF(x + dx, y + h / 2 + dy - 1), 1, 1)
+                        painter.drawEllipse(QPointF(x + dx * scale, y + h / 2 + dy * scale - 1), scale, scale)
             painter.setPen(QColor(colors.get("selected_text", "#ffffff") if selected else colors.get("text", "#1f3853")))
             if show_close:
                 center = close.center()
-                painter.drawLine(center + QPoint(-4, -4), center + QPoint(4, 4))
-                painter.drawLine(center + QPoint(-4, 4), center + QPoint(4, -4))
-            label = rect.adjusted(_GRIP_INSET if grip else 7, 0, -_CLOSE_INSET if show_close else -8, -2)
+                radius = round(4 * scale)
+                for offset in (-radius, radius):
+                    painter.drawLine(center + QPoint(-radius, offset), center + QPoint(radius, -offset))
+            label = rect.adjusted(round(_GRIP_INSET * scale) if grip else 7, 0,
+                                  -round(_CLOSE_INSET * scale) if show_close else -8, -2)
             title = painter.fontMetrics().elidedText(bar.tabText(index), Qt.TextElideMode.ElideMiddle, label.width())
             painter.drawText(label, Qt.AlignmentFlag.AlignCenter, title)

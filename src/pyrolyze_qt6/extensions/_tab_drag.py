@@ -51,11 +51,14 @@ class _Press:
     closing: bool = False
 
 
-def close_rect(tab: QRect) -> QRect:
+def close_rect(tab: QRect, bar: QTabBar | None = None) -> QRect:
     """Leave the sloped seam and the leading drag grip out of the close target."""
-    if tab.width() < 46:
+    scale = getattr(bar, "_magic_tabs_scale", 1.0)
+    if tab.width() < round(46 * scale):
         return QRect()
-    return QRect(tab.right() - 23, tab.center().y() - 8, 17, 17)
+    half = round(8 * scale)
+    center = tab.right() - round(15 * scale)
+    return QRect(center - half, tab.center().y() - half, 2 * half + 1, 2 * half + 1)
 
 
 class _Guides(QWidget):
@@ -218,6 +221,7 @@ class TabDrag(QObject):
         super().__init__()
         self.workbench = workbench
         self._tab_colors: dict[str, str] | None = None
+        self._tab_scale: tuple[float, float] | None = None
         self._splitters = Splitters(workbench)
         self._handles: list[_Handle] = []
         self._panes: dict[str, QTabWidget] = {}
@@ -229,6 +233,14 @@ class TabDrag(QObject):
         self._press: _Press | None = None
         self._transparent: tuple[QWidget, float] | None = None
         self._dragging = False
+
+    def set_tab_scale(self, zoom: float, font_scale: float) -> None:
+        from ._tab_strip import scale_strip
+
+        self._tab_scale = zoom, font_scale
+        for pane in self._panes.values():
+            scale_strip(pane, *self._tab_scale)
+        self._schedule_layout()
 
     def set_tab_colors(self, colors: dict[str, str]) -> None:
         """Apply a palette to current and future tab strips on this workbench."""
@@ -324,6 +336,10 @@ class TabDrag(QObject):
         if region in self._panes:
             self._cancel()
         self._panes[region] = pane
+        if self._tab_scale is not None:
+            from ._tab_strip import scale_strip
+
+            scale_strip(pane, *self._tab_scale)
         if self._tab_colors is not None:
             set_strip_colors(pane.tabBar(), self._tab_colors)
         self._schedule_layout()
@@ -446,6 +462,7 @@ class TabDrag(QObject):
 
     def bind_floating(self, header: QWidget, host: Floating) -> None:
         header._magic_tabs_float = host
+        header.setToolTip("Drag to dock elsewhere or double-click to return to the last pane.")
         if self.workbench.closable_tabs:
             close = QShortcut(close_sequence(), header)
             close.activated.connect(partial(self.workbench.request_window_close, host))
@@ -454,6 +471,9 @@ class TabDrag(QObject):
         self._cancel()
         host = getattr(receiver, "_magic_tabs_float", None)
         if isinstance(receiver, QWidget) and host in self.workbench.presentation.floating:
+            if event.type() == QEvent.Type.MouseButtonDblClick:
+                self.workbench.dock(host)
+                return True
             self._press = _Press(DockDrag(self.workbench, host, host.tab.id), None,
                                  event.globalPosition().toPoint(), receiver)
             self._pause_strips(True)
@@ -467,7 +487,7 @@ class TabDrag(QObject):
                 tab_id = tab_id_at(pane, index)
                 if tab_id is not None and pane.isTabEnabled(index) and pane.isTabVisible(index):
                     # Wait to select until release so a canceled drag cannot select its source.
-                    closing = self.workbench.closable_tabs and close_rect(receiver.tabRect(index)).contains(
+                    closing = self.workbench.closable_tabs and close_rect(receiver.tabRect(index), receiver).contains(
                         event.position().toPoint()
                     )
                     self._press = _Press(DockDrag(self.workbench, region, tab_id), pane,
@@ -495,7 +515,7 @@ class TabDrag(QObject):
                 pos = event.position().toPoint()
                 index = bar.tabAt(pos)
                 if (tab_id_at(press.pane, index) == press.drag.tab_id and press.pane.isTabEnabled(index)
-                        and close_rect(bar.tabRect(index)).contains(pos)):
+                        and close_rect(bar.tabRect(index), bar).contains(pos)):
                     self.workbench.close(press.drag.tab_id)
             return True
         if event.type() == QEvent.Type.MouseMove:

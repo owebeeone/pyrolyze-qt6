@@ -51,9 +51,9 @@ class _PaneSelection(QObject):
 
     def mount(self, widget: QTabWidget) -> None:
         self.widget = widget
-        self.drag.register(self.region_id, widget)
         self.chooser.mount(widget)
         style_strip(widget.tabBar(), self.workbench.closable_tabs)
+        self.drag.register(self.region_id, widget)
         widget.installEventFilter(self)
         widget.tabBar().installEventFilter(self)
         self.apply_after_attachment(self.pending)
@@ -89,7 +89,7 @@ class _PaneSelection(QObject):
                     point = event.position().toPoint()
                     index = bar.tabAt(point) if event.type() != QEvent.Type.HoverLeave else -1
                     on_close = (index >= 0 and bar.isTabEnabled(index)
-                                and close_rect(bar.tabRect(index)).contains(point))
+                                and close_rect(bar.tabRect(index), bar).contains(point))
                     cursor = Qt.CursorShape.ArrowCursor if on_close else Qt.CursorShape.OpenHandCursor
                     if bar.cursor().shape() != cursor:
                         bar.setCursor(cursor)

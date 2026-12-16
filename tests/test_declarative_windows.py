@@ -67,10 +67,21 @@ def test_client_caption_retains_resize_margin_without_visible_seam():
         window.deleteLater()
 
 
-def _run(mode: str, source: str) -> None:
+@pytest.mark.skipif(sys.platform != "darwin", reason="native macOS caption geometry")
+@pytest.mark.parametrize("mode", ["transactional", "direct"])
+def test_mac_menu_and_floating_caption(mode):
+    pytest.importorskip("PIL.ImageQt")
+    from PySide6.QtCore import Qt
+
+    if not hasattr(Qt, "ExpandedClientAreaHint"):
+        pytest.skip("requires expanded client area")
+    _run(mode, _MAC_CAPTION, platform="cocoa")
+
+
+def _run(mode: str, source: str, *, platform="offscreen") -> None:
     result = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(source)],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "PYROLYZE_RUNTIME_MODE": mode},
+        env={**os.environ, "QT_QPA_PLATFORM": platform, "PYROLYZE_RUNTIME_MODE": mode},
         capture_output=True,
         text=True,
         check=False,
@@ -367,4 +378,112 @@ finally:
     root.close()
     flush()
 assert probe["close_requests"] == 1
+'''
+
+_MAC_CAPTION = '''
+import ctypes as c
+from types import SimpleNamespace
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QWidget
+
+from pyrolyze.compiler import load_transformed_namespace
+from pyrolyze.runtime import ExternalStoreRef
+from pyrolyze_qt6.extensions.desktop import Caption, TitleMenu
+from pyrolyze_qt6.native_host import mount_root
+
+namespace = load_transformed_namespace(
+    """
+from pyrolyze.api import pyrolyze
+from pyrolyze.windows import Window, WindowRoot
+from pyrolyze_qt6.extensions.desktop import _TitleButton, _flush
+from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
+
+@pyrolyze
+def app(host):
+    with WindowRoot():
+        with Window("Example", width=720, height=360):
+            with Q.CQWidget():
+                with Q.CQVBoxLayout(on_mount=_flush):
+                    _TitleButton(host)
+                    Q.CQTextEdit()
+        with Window("Torn out", width=480, height=320):
+            with Q.CQWidget():
+                with Q.CQVBoxLayout(on_mount=_flush):
+                    Q.CQWidget(objectName="caption")
+                    Q.CQTextEdit()
+""",
+    module_name="mac_caption",
+)
+palette = SimpleNamespace(canvas="#333333", text="#ffffff", panel="#666666",
+                          accent="#2277cc", on_accent="#ffffff", window="#222222")
+appearance = SimpleNamespace(palette=palette, zoom=1., font_scale=10)
+ref = ExternalStoreRef("appearance", lambda callback: lambda: None, lambda: appearance)
+clicked = []
+host = SimpleNamespace(title="Example", appearance=appearance,
+                       appearance_ref=lambda: ref, popup=lambda: clicked.append(True))
+bar = host.bar = SimpleNamespace(shell=host, kind="bar", detach=lambda button: None)
+bar.attach = lambda button: setattr(host, "menu", TitleMenu(button, bar))
+root = mount_root(namespace["app"], host)
+app = root.host.app
+assert app.platformName() == "cocoa"
+
+def settle():
+    for _ in range(6):
+        app.processEvents()
+
+def drag(widget):
+    win = widget.window()
+    before = win.pos()
+    point = QPoint(108, 14)
+    delta = QPoint(34, 6)
+    assert win.childAt(widget.mapTo(win, point)) == widget
+    QTest.mousePress(widget, Qt.LeftButton, Qt.NoModifier, point)
+    QTest.mouseMove(widget, point + delta)
+    QTest.mouseRelease(widget, Qt.LeftButton, Qt.NoModifier, point)
+    settle()
+    assert win.pos() - before == delta, (before, win.pos())
+
+try:
+    main, floating = root.windows
+    for window in root.windows:
+        window.setWindowOpacity(0)
+        window.setAttribute(Qt.WA_ShowWithoutActivating)
+    root.host.show()
+    settle()
+    host.menu.refresh()
+    cap = Caption(floating.findChild(QWidget, "caption"), host, None)
+    cap.t, cap.header_height = palette, 32
+    cap.float_header = cap.create_header()
+    cap.arrange()
+    settle()
+    # Inspect the real Cocoa title visibility, independently of Qt's caption flags.
+    objc = c.CDLL(None)
+    ptr = c.c_void_p
+    sel = c.CFUNCTYPE(ptr, c.c_char_p)(("sel_registerName", objc))
+    get_window = c.CFUNCTYPE(ptr, ptr, ptr)(("objc_msgSend", objc))
+    visibility = c.CFUNCTYPE(c.c_long, ptr, ptr)(("objc_msgSend", objc))
+    button = c.CFUNCTYPE(ptr, ptr, ptr, c.c_ulong)(("objc_msgSend", objc))
+    assert main.windowTitle() == "Example"
+    for window in root.windows:
+        native = get_window(int(window.winId()), sel(b"window"))
+        assert native and visibility(native, sel(b"titleVisibility")) == (1 if window is main else 0)
+        assert all(button(native, sel(b"standardWindowButton:"), i) for i in range(3))
+        assert window.windowFlags() & Qt.ExpandedClientAreaHint
+        assert window.windowFlags() & Qt.WindowTitleHint
+        assert window.windowHandle().safeAreaMargins().top() > 0
+        assert window.frameGeometry().top() == window.geometry().top()
+    menu = host.menu.widget
+    center = menu.mapTo(main, menu.rect().center())
+    assert menu.mapTo(main, QPoint()).x() >= 72
+    assert center.y() < main.windowHandle().safeAreaMargins().top()
+    QTest.mouseClick(menu, Qt.LeftButton)
+    assert clicked == [True]
+    drag(main.findChild(QWidget, "title-drag-space"))
+    drag(cap.widget)
+    assert floating.childAt(cap.float_header.mapTo(floating, cap.float_header.rect().center())) == cap.float_header
+    assert clicked == [True]
+finally:
+    root.close()
 '''
