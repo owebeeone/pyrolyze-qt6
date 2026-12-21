@@ -18,7 +18,7 @@ from pyrolyze.api import (
 from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
-from pyrolyze_qt6.extensions._tab_drag import TabDrag
+from pyrolyze_qt6.extensions._tab_drag import TabDrag, tab_id_at
 from pyrolyze_qt6.extensions.magic_tabs import _TabContents, _Pane
 from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from pyrolyze_qt6.motion import reduced_motion as reduced_motion
@@ -41,6 +41,38 @@ from PySide6.QtWidgets import (
 from pyrolyze.desktop import PanelSurface
 
 display_name = "Qt 6"
+
+
+def focus_tab(docking, tab_id, region, caption):
+    """Activate the current window without changing its placement."""
+    if caption is not None:
+        page = window = caption.window()
+    else:
+        pane = docking._panes.get(region)
+        if pane is None or pane.currentIndex() < 0 or tab_id_at(pane, pane.currentIndex()) != tab_id:
+            return False
+        page = pane.currentWidget()
+        window = pane.window()
+    if window.isMinimized():
+        window.setWindowState(window.windowState() & ~Qt.WindowMinimized)
+    if not page.isVisible():
+        return False
+    window.raise_()
+    window.activateWindow()
+
+    def eligible(widget):
+        return (widget is not None and widget.window() == window
+                and page.isAncestorOf(widget) and widget.isVisible() and widget.isEnabled()
+                and widget.focusPolicy() != Qt.NoFocus
+                and (caption is None or not caption.widget.isAncestorOf(widget)))
+
+    target = window.focusWidget()
+    if not eligible(target):
+        target = next((w for w in page.findChildren(QWidget)
+                       if eligible(w) and w.focusPolicy() & Qt.TabFocus), None)
+    if target is not None:
+        target.setFocus(Qt.OtherFocusReason)
+    return True
 
 
 @pyrolyze
