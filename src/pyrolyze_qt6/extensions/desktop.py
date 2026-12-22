@@ -617,6 +617,7 @@ class TitleMenu(PanelSurface):
     def __init__(self, button, mount):
         super().__init__(button, mount)
         self.controls["menu"] = button
+        self.overlay = None
 
     def window(self):
         return self.widget.window()
@@ -625,6 +626,20 @@ class TitleMenu(PanelSurface):
         window = self.window()
         if not isinstance(window, QMainWindow):
             return
+        if getattr(self.shell, "navigation_overlay", False):
+            if self.overlay is None:
+                self.overlay = QWidget(window.centralWidget())
+                self.overlay.setObjectName("desktop.navigation-overlay")
+                self.overlay.hide()
+                self.shell.sidebar.attach(self.overlay)
+            width = self.shell.rail_width()
+            visible = self.shell.overlay_width()
+            parent = self.overlay.parentWidget()
+            top = self.widget.mapTo(parent, self.widget.rect().bottomLeft()).y() + 1
+            self.overlay.setGeometry(visible - width, top, width, max(1, parent.height() - top))
+            self.overlay.setVisible(visible > 0)
+            if visible:
+                self.overlay.raise_()
         t = self.shell.appearance.palette
         windows_caption = QApplication.platformName() == "windows" and hasattr(Qt, "ExpandedClientAreaHint")
         unified = windows_caption or _mac_title_bar()
@@ -662,6 +677,10 @@ class TitleMenu(PanelSurface):
         )
 
     def close(self):
+        if self.overlay is not None:
+            self.shell.sidebar.detach(self.overlay)
+            self.overlay.deleteLater()
+            self.overlay = None
         self.controls.clear()
 
 
