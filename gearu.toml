@@ -15,4 +15,4 @@ manifest = "pyproject.toml"
 checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
-github_notes = "pyrolyze-qt6 {tag} adds the Gryth desktop provider, interactive motion and reactive Magic Tabs titles with PyRolyze 0.1.5."
+github_notes = "pyrolyze-qt6 {tag} supports overlay navigation, restores focus to tab content, and scales tab labels and hit targets with desktop settings."
