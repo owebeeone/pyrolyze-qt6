@@ -212,7 +212,12 @@ try:
     flush()
     assert desk.presentation.active == c
     assert isinstance(desk.move(c, region="left"), Applied)
-    QTest.qWait(65)
+    # Sample the return animation after the tab has advanced past the
+    # interrupted position. Timer delivery varies across native backends.
+    from time import monotonic
+    deadline = monotonic() + 0.65
+    while bar.tabRect(2).x() <= mid.x() and monotonic() < deadline:
+        QTest.qWait(10)
     assert mid.x() < bar.tabRect(2).x() < QTabBar.tabRect(bar, 2).x()
     QTest.qWait(680)
     assert bar.tabRect(2) == QTabBar.tabRect(bar, 2)
