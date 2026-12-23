@@ -67,6 +67,11 @@ def test_client_caption_retains_resize_margin_without_visible_seam():
         window.deleteLater()
 
 
+@pytest.mark.parametrize("mode", ["transactional", "direct"])
+def test_title_menu_fits_its_label_and_leaves_drag_space(mode):
+    _run(mode, _TITLE_SIZE)
+
+
 @pytest.mark.skipif(sys.platform != "darwin", reason="native macOS caption geometry")
 @pytest.mark.parametrize("mode", ["transactional", "direct"])
 def test_mac_menu_and_floating_caption(mode):
@@ -380,7 +385,7 @@ finally:
 assert probe["close_requests"] == 1
 '''
 
-_MAC_CAPTION = '''
+_CAPTION_SETUP = '''
 import ctypes as c
 from types import SimpleNamespace
 
@@ -414,7 +419,7 @@ def app(host):
                     Q.CQWidget(objectName="caption")
                     Q.CQTextEdit()
 """,
-    module_name="mac_caption",
+    module_name="test_caption",
 )
 palette = SimpleNamespace(canvas="#333333", text="#ffffff", panel="#666666",
                           accent="#2277cc", on_accent="#ffffff", window="#222222")
@@ -427,11 +432,37 @@ bar = host.bar = SimpleNamespace(shell=host, kind="bar", detach=lambda button: N
 bar.attach = lambda button: setattr(host, "menu", TitleMenu(button, bar))
 root = mount_root(namespace["app"], host)
 app = root.host.app
-assert app.platformName() == "cocoa"
 
 def settle():
     for _ in range(6):
         app.processEvents()
+
+'''
+
+
+_TITLE_SIZE = _CAPTION_SETUP + '''
+try:
+    root.host.show()
+    settle()
+    menu = host.menu.widget
+    drag = menu.window().findChild(QWidget, "title-drag-space")
+    prefix = menu.text().removesuffix(host.title)
+    for title, pixels in (("Example Design Studio", 13), ("Example Design Studio", 24), ("CAD", 12)):
+        menu.setText(prefix + title)
+        menu.setStyleSheet(menu.styleSheet() + f"QPushButton {{font-size:{pixels}px;}}")
+        settle()
+        assert menu.width() == menu.sizeHint().width(), (menu.width(), menu.sizeHint())
+        assert menu.width() >= menu.fontMetrics().horizontalAdvance(menu.text()) + 22
+        assert drag.width() > 100
+    menu.click()
+    assert clicked == [True]
+finally:
+    root.close()
+'''
+
+
+_MAC_CAPTION = _CAPTION_SETUP + '''
+assert app.platformName() == "cocoa"
 
 def drag(widget):
     win = widget.window()

@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QTabWidget,
     QWidget,
 )
@@ -254,7 +255,7 @@ def _TitleButton(host):
     with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_title_layout, spacing=0):
         Q.CQPushButton(
             "☰  " + host.title, objectName="desktop.menu", accessibleName=host.title + " menu",
-            styleSheet=style, maximumWidth=max(96, size * 8), minimumHeight=30,
+            styleSheet=style, minimumHeight=30,
             on_clicked=lambda *_: host.popup(), on_mount=host.bar.attach, on_unmount=host.bar.detach,
         )
         Q.CQWidget(
@@ -616,6 +617,10 @@ class TitleMenu(PanelSurface):
 
     def __init__(self, button, mount):
         super().__init__(button, mount)
+        # Follow Qt's style-aware size hint and leave spare width for dragging.
+        policy = button.sizePolicy()
+        policy.setHorizontalPolicy(QSizePolicy.Policy.Fixed)
+        button.setSizePolicy(policy)
         self.controls["menu"] = button
         self.overlay = None
 
