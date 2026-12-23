@@ -451,11 +451,15 @@ try:
         header.show()
         # The mounted workbench filters events on any header bound to this host.
         TabDrag(desk).bind_floating(header, host)
-        QTest.mouseClick(header, Qt.LeftButton)
         QTest.mouseDClick(header, Qt.RightButton)
+        QTest.mouseClick(header, Qt.LeftButton)
         flush()
         assert desk.presentation.floating == (host,)
-        QTest.mouseDClick(header, Qt.LeftButton)
+        if home == "left":
+            QTest.mouseDClick(header, Qt.LeftButton)
+        else:
+            # Native expanded captions can omit MouseButtonDblClick.
+            QTest.mouseClick(header, Qt.LeftButton)
         flush()
         assert not desk.presentation.floating and order(home) == (tab_id,)
         assert edit(pane(home)).text() == "Edits: 1"

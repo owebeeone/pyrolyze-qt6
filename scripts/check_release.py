@@ -17,7 +17,7 @@ import tomllib
 
 BUILD_PYTHON = "3.12"
 PYTHONS = ('3.12', '3.13', '3.14', '3.15')
-TEST_REQUIREMENTS = ['pytest>=8,<10']
+TEST_REQUIREMENTS = ['pytest>=8,<10', 'Pillow>=11']
 SMOKE = r"""
 from PySide6.QtWidgets import QApplication, QLabel
 app = QApplication([])

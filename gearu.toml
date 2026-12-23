@@ -15,4 +15,4 @@ manifest = "pyproject.toml"
 checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
-github_notes = "pyrolyze-qt6 {tag} supports overlay navigation, restores focus to tab content, and scales tab labels and hit targets with desktop settings."
+github_notes = "PyRolyze Qt6 {tag} sizes the desktop menu button from the styled label so longer titles and font changes leave the remaining space available for dragging. Floating tabs also return home when Windows delivers a double-click as two ordinary clicks. Declarative inspection surfaces and desktop input services let apps supply a renderer, toolbar actions and checkable outlines without managing Qt widgets."

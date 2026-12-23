@@ -236,3 +236,23 @@ python -m pytest -q
 
 LGPL-2.1-or-later. See
 [LICENSE](https://github.com/owebeeone/pyrolyze-qt6/blob/main/LICENSE).
+
+## Inspection surfaces
+
+For image viewers, create one `SurfaceBinding` per mounted tab. Inside a
+PyRolyze component, call `inspection(binding, spec)` from
+`pyrolyze_qt6.extensions.inspection`. Use the same kind of spec for the
+lifetime of each binding.
+
+- `ImageView` takes immutable render state, a renderer factory, a theme,
+  an overlay position and actions. The renderer returns bottom-up RGBA8
+  bytes and pixel dimensions, implements `pick(x, y)` in display coordinates
+  and releases resources in `close()`. The command callback receives
+  `begin-drag`, `move`, `zoom`, `wheel`, `end-drag` and `select`.
+- `Outline` takes parent-first rows with stable keys, values, optional
+  swatches, selection and tri-state checks. Selection and visibility have
+  separate callbacks. Mode and action labels come from the application.
+
+`pyrolyze_qt6.extensions.interactions.desktop_events` scopes file drops
+and undo shortcuts to the host's main and detached windows. It leaves text
+editing, modal dialogs and internal tab dragging to Qt.

@@ -42,7 +42,7 @@ qt6 = "pyrolyze_qt6.extensions.desktop"
 
 [project.optional-dependencies]
 desktop = ["Pillow>=11"]
-test = ["pytest>=8,<10"]
+test = ["pytest>=8,<10", "Pillow>=11"]
 
 [project.entry-points."pyrolyze.backends"]
 qt = "pyrolyze_qt6.unified:create_provider"

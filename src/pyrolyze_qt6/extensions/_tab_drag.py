@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from functools import partial
+from time import perf_counter
 
 from PySide6.QtCore import QCoreApplication, QEasingCurve, QEvent, QObject, QPoint, QRect, QTimer, Qt, QVariantAnimation
 from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QKeySequence, QShortcut, QMouseEvent, QPaintEvent, QPainter, QPalette, QPen, QRegion
@@ -472,6 +473,7 @@ class TabDrag(QObject):
         host = getattr(receiver, "_magic_tabs_float", None)
         if isinstance(receiver, QWidget) and host in self.workbench.presentation.floating:
             if event.type() == QEvent.Type.MouseButtonDblClick:
+                receiver._last_dock_click = None
                 self.workbench.dock(host)
                 return True
             self._press = _Press(DockDrag(self.workbench, host, host.tab.id), None,
@@ -522,6 +524,8 @@ class TabDrag(QObject):
             if not event.buttons() & Qt.MouseButton.LeftButton:
                 self._cancel()
             elif self._dragging or (point - press.position).manhattanLength() >= QApplication.startDragDistance():
+                if not self._dragging and isinstance(press.drag.source, Floating):
+                    press.header._last_dock_click = None
                 if (not self._dragging and isinstance(press.drag.source, Floating)
                         and QApplication.platformName() == "windows"):
                     # Retain the mouse grab and Escape while exposing the destination.
@@ -555,6 +559,22 @@ class TabDrag(QObject):
                     hidden[0].setWindowOpacity(hidden[1])
         else:
             self._cancel()
+            if press.pane is None and isinstance(press.drag.source, Floating):
+                # Expanded Windows captions can deliver two ordinary click
+                # sequences across native surfaces without a Qt double click.
+                # Count only completed clicks on this handle, never a drag.
+                header = press.header
+                previous = getattr(header, "_last_dock_click", None)
+                now = perf_counter()
+                hints = QApplication.styleHints()
+                if (previous is not None
+                        and 0 < (now - previous[0]) * 1000 <= hints.mouseDoubleClickInterval()
+                        and (point - previous[1]).manhattanLength() <= hints.mouseDoubleClickDistance()):
+                    header._last_dock_click = None
+                    self.workbench.dock(press.drag.source)
+                else:
+                    header._last_dock_click = now, point
+                return True
             if press.pane is None or not isinstance(press.drag.source, str):
                 return True
             index = press.pane.tabBar().tabAt(event.position().toPoint())

@@ -518,3 +518,60 @@ try:
 finally:
     root.close()
 '''
+
+
+@pytest.mark.parametrize("mode", ["transactional", "direct"])
+def test_inspection_binding_updates_and_disposes(mode):
+    _run(mode, _INSPECTION)
+
+
+_INSPECTION = """
+from dataclasses import replace
+from types import SimpleNamespace
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QWidget
+from pyrolyze_qt6.extensions.inspection import Action, ImageView, Outline, Row, SurfaceBinding
+
+app = QApplication([])
+host = QWidget()
+binding = SurfaceBinding()
+actions = []
+row = Row(1, None, 'Group', 'group', None, False)
+outline = Outline('inspect', ('Entry', 'On'), ('Group', 'Type'), 0, actions.append,
+                  Action('+', lambda: actions.append('extra')), (row,), actions.append,
+                  lambda value, checked: actions.append((value, checked)), (), ())
+binding.update(outline)
+binding.attach(host)
+host.show()
+app.processEvents()
+item = binding.widget.rows[1]
+assert item.checkState(1) == Qt.PartiallyChecked
+binding.update(replace(outline, rows=(replace(row, checked=True),)))
+assert item.checkState(1) == Qt.Checked and not actions
+item.setCheckState(1, Qt.Unchecked)
+assert actions == [('group', False)]
+binding.detach(host)
+host.close()
+
+class Renderer:
+    def render(self, state, w, h):
+        return bytes([255, 0, 0, 255]) * w * h, (w, h)
+    def close(self):
+        actions.append('closed')
+
+host = QWidget()
+binding = SurfaceBinding()
+theme = SimpleNamespace(panel='#ffffff', muted='#444444', text='#222222', border='#333333')
+spec = ImageView('picture', 1, Renderer, actions.append, (Action('Test', lambda: actions.append('test')),),
+                 (0, 0, True), actions.append, theme, '#ffffff', 'Image', '', 'sample.png')
+binding.update(spec)
+binding.attach(host)
+host.show()
+app.processEvents()
+binding.widget.canvas.grab()
+assert binding.widget.canvas.image.pixelColor(0, 0).name() == '#ff0000'
+binding.widget.buttons['Test'].click()
+binding.detach(host)
+assert actions[-2:] == ['test', 'closed']
+host.close()
+"""
