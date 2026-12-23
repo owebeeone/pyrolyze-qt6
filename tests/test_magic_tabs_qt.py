@@ -235,7 +235,11 @@ try:
     motion._state(pane("left")).refresh()
     QTest.qWait(50)
     assert isinstance(desk.move(c, region="left", before=b), Applied)
-    QTest.qWait(50)
+    # A marker at x=0 is clipped before it can be painted in full. Wait for
+    # an interior slot instead of assuming a frame was delivered after 50 ms.
+    deadline = monotonic() + 0.5
+    while not first.x() < bar.tabRect(1).x() < QTabBar.tabRect(bar, 1).x() and monotonic() < deadline:
+        QTest.qWait(10)
     handle = window.windowHandle()
     target = bar.mapToGlobal(bar.tabRect(1).topLeft() + QPoint(8, 10))
     source = tab_point("right", 0)
