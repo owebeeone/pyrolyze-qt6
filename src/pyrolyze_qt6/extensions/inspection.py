@@ -98,12 +98,10 @@ def inspection(binding, spec):
     Q.CQWidget(on_mount=binding.attach, on_unmount=binding.detach)
 
 
-def button(layout, name, label, action):
+def button(name, label, action):
     widget = QPushButton(label)
-    widget.setStyleSheet("QPushButton {padding: 5px 9px;}")
     widget.setObjectName(name + "." + label.lower().replace(" ", "-"))
     widget.clicked.connect(lambda checked=False: action())
-    layout.addWidget(widget)
     return widget
 
 
@@ -250,8 +248,8 @@ class Palette(QWidget):
         self.setCursor(Qt.SizeAllCursor)
         self.setToolTip("Drag to move tools")
         layout = QVBoxLayout(self)
-        layout.setSpacing(3)
-        self.toggle = button(layout, name, "Tools", self.expand)
+        self.toggle = button(name, "Tools", self.expand)
+        layout.addWidget(self.toggle)
         self.toggle.setCursor(Qt.PointingHandCursor)
         layout.setContentsMargins(19, 5, 5, 5)
         self.body = QWidget()
@@ -259,7 +257,6 @@ class Palette(QWidget):
         layout.addWidget(self.body)
         self.grid = QGridLayout(self.body)
         self.grid.setContentsMargins(0, 0, 0, 0)
-        self.grid.setSpacing(2)
         self.grid.setSizeConstraint(QGridLayout.SetNoConstraint)
 
     def resizeEvent(self, event):
@@ -343,10 +340,9 @@ class Viewport(QWidget):
                 control.deleteLater()
             self.buttons.clear()
             for index, action in enumerate(spec.actions):
-                control = button(tools.grid, spec.name, action.label, partial(self.invoke, index))
+                control = button(spec.name, action.label, partial(self.invoke, index))
                 span = 2 if index == len(spec.actions) - 1 and index % 2 == 0 else 1
                 tools.grid.addWidget(control, index//2, index%2, 1, span)
-                control.setStyleSheet("QPushButton {padding: 2px 4px;}")
                 self.buttons[action.label] = control
         for action in spec.actions:
             self.buttons[action.label].setToolTip(action.tooltip)
@@ -429,7 +425,8 @@ class CheckTree(QWidget):
         modes = QHBoxLayout()
         layout.addLayout(modes)
         modes.addWidget(self.mode, 1)
-        extra = button(modes, spec.name, spec.extra.label, lambda: self.spec.extra.invoke())
+        extra = button(spec.name, spec.extra.label, lambda: self.spec.extra.invoke())
+        modes.addWidget(extra)
         extra.setObjectName(spec.name + ".extra")
         extra.setFixedWidth(26)
         extra.setToolTip(spec.extra.tooltip)

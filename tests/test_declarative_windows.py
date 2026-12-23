@@ -522,18 +522,22 @@ finally:
 
 @pytest.mark.parametrize("mode", ["transactional", "direct"])
 def test_inspection_binding_updates_and_disposes(mode):
-    _run(mode, _INSPECTION)
+    _run(mode, _INSPECTION, platform="cocoa" if sys.platform == "darwin" else "offscreen")
 
 
 _INSPECTION = """
 from dataclasses import replace
 from types import SimpleNamespace
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtGui import QPalette
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+from pyrolyze_qt6.extensions.desktop import _theme_window
 from pyrolyze_qt6.extensions.inspection import Action, ImageView, Outline, Row, SurfaceBinding
 
 app = QApplication([])
 host = QWidget()
+host.setAttribute(Qt.WA_DontShowOnScreen)
 binding = SurfaceBinding()
 actions = []
 row = Row(1, None, 'Group', 'group', None, False)
@@ -561,8 +565,16 @@ class Renderer:
 
 host = QWidget()
 binding = SurfaceBinding()
-theme = SimpleNamespace(panel='#ffffff', muted='#444444', text='#222222', border='#333333')
-spec = ImageView('picture', 1, Renderer, actions.append, (Action('Test', lambda: actions.append('test')),),
+host.setAttribute(Qt.WA_DontShowOnScreen)
+theme = SimpleNamespace(canvas='#e6e7ea', panel='#dcdee3', muted='#566174', text='#222222',
+                        border='#b8bec9', window='#f5f6f8')
+dark = SimpleNamespace(canvas='#1f2125', panel='#26282d', muted='#adb5c3', text='#d6d8dd',
+                       border='#414956', window='#2c2f34')
+_theme_window(host, theme)
+host.resize(640, 480)
+labels = ('Open', 'Models', 'Parts', 'Fit', 'Restore all', 'PNG', 'Undo', 'Redo', 'New view', 'Compare')
+buttons = tuple(Action(label, lambda: actions.append('test'), label != 'Redo') for label in labels)
+spec = ImageView('picture', 1, Renderer, actions.append, buttons,
                  (0, 0, True), actions.append, theme, '#ffffff', 'Image', '', 'sample.png')
 binding.update(spec)
 binding.attach(host)
@@ -570,7 +582,30 @@ host.show()
 app.processEvents()
 binding.widget.canvas.grab()
 assert binding.widget.canvas.image.pixelColor(0, 0).name() == '#ff0000'
-binding.widget.buttons['Test'].click()
+palette = binding.widget.palette_widget
+controls = list(binding.widget.buttons.values())
+for colors, scheme in ((theme, Qt.ColorScheme.Light), (dark, Qt.ColorScheme.Dark)):
+    if app.platformName() == 'cocoa':
+        app.styleHints().setColorScheme(scheme)
+    _theme_window(host, colors)
+    binding.update(replace(spec, theme=colors))
+    app.processEvents()
+    assert host.palette().color(QPalette.Window).name() == colors.canvas
+    assert host.palette().color(QPalette.WindowText).name() == colors.text
+    for control in [palette.toggle, *controls]:
+        natural = QPushButton(control.text()).sizeHint()
+        assert control.sizeHint() == natural, control.text()
+        assert control.height() >= natural.height()
+        assert control.width() >= natural.width()
+        assert control.parentWidget().rect().contains(control.geometry())
+        center = control.rect().center()
+        assert palette.childAt(control.mapTo(palette, center)) == control
+        assert control.hitButton(center)
+    for upper, lower in zip(controls, controls[2:]):
+        assert upper.geometry().bottom() < lower.y()
+QTest.mouseClick(binding.widget.buttons['Redo'], Qt.LeftButton)
+assert 'test' not in actions
+QTest.mouseClick(binding.widget.buttons['Open'], Qt.LeftButton)
 binding.detach(host)
 assert actions[-2:] == ['test', 'closed']
 host.close()

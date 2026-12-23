@@ -24,7 +24,7 @@ from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from pyrolyze_qt6.motion import reduced_motion as reduced_motion
 from pyrolyze_qt6.native_host import mount_root as mount_root
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -320,6 +320,28 @@ class Handle(QPushButton):
             super().keyPressEvent(event)
 
 
+def _surface_colors(widget, background, text):
+    # A QWidget background stylesheet also matches every descendant and
+    # replaces native control drawing and size hints on macOS.
+    palette = widget.palette()
+    palette.setColor(QPalette.Window, QColor(background))
+    palette.setColor(QPalette.WindowText, QColor(text))
+    widget.setPalette(palette)
+    widget.setBackgroundRole(QPalette.Window)
+    widget.setAutoFillBackground(True)
+
+
+def _theme_window(window, theme):
+    tabs = (
+        "QTabWidget::tab-bar {alignment:left;} "
+        f"QTabWidget::pane {{background:{theme.window}; border:0; padding:0;}}"
+    )
+    if window.styleSheet() != tabs:
+        window.setStyleSheet(tabs)
+    # Replacing the sheet can restore the palette from the previous polish.
+    _surface_colors(window, theme.canvas, theme.text)
+
+
 class _Header:
     def window(self):
         return self.widget.window()
@@ -376,7 +398,7 @@ class _Header:
                 # Qt draws the native caption controls on the right. The
                 # expanded title area still belongs to the floating window.
                 top = max(32, w.window().windowHandle().safeAreaMargins().top())
-                w.setStyleSheet(f"background:{self.t.canvas};color:{self.t.text}")
+                _surface_colors(w, self.t.canvas, self.t.text)
                 self.float_header.setGeometry(w.width() - 274, (top - 22) // 2, 116, 22)
             elif self.unified:
                 top = max(32, top)
@@ -415,6 +437,7 @@ class Caption(_Header):
 
             apply_caption(int(w.window().winId()), dark=self.t.scheme == "dark",
                           canvas=self.t.canvas, text=self.t.text)
+        _theme_window(w.window(), self.t)
         w.setFixedHeight(self.layout_header())
 
 
@@ -459,11 +482,8 @@ class Surface(_Header, PanelSurface):
         if self.kind == "bar":
             w.setFixedWidth(self.shell.menu_width())
             w.setFixedHeight(round(64 * self.a.zoom))
-            w.window().setStyleSheet(
-                f"QWidget {{color:{self.t.text}; background:{self.t.canvas};}} "
-                "QTabWidget::tab-bar {alignment:left;} "
-                f"QTabWidget::pane {{background:{self.t.window}; border:0; padding:0;}}"
-            )
+        if self.kind == "bar" or self.floating is not None:
+            _theme_window(w.window(), self.t)
         if self.kind == "rail":
             w.setFixedWidth(width)
             self.handle.setGeometry(width - 7, 0, 7, w.height())
@@ -476,11 +496,12 @@ class Surface(_Header, PanelSurface):
             w.width() - (7 if self.kind == "rail" else 0),
             max(0, w.height() - top),
         )
-        self.scroll.setStyleSheet(
-            "QScrollArea, QWidget {background: "
-            + ("transparent" if self.kind == "bar" else self.bg)
-            + ";}"
-        )
+        # Leave the wallpaper visible through the bar. Fill only the
+        # viewport on panels so controls keep their native palettes.
+        if self.kind == "bar":
+            self.scroll.viewport().setAutoFillBackground(False)
+        else:
+            _surface_colors(self.scroll.viewport(), self.bg, self.t.text)
         thumb = "255,255,255" if self.t.scheme == "dark" else "0,0,0"
         self.scroll.verticalScrollBar().setStyleSheet(
             "QScrollBar:vertical {background:transparent; width:13px; margin:0; border:none;}"
@@ -492,7 +513,6 @@ class Surface(_Header, PanelSurface):
             "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical "
             "{background:transparent;}"
         )
-        self.scroll.viewport().setAutoFillBackground(False)
         self.body.setAutoFillBackground(False)
 
     def put(self, item, box, size):
@@ -675,11 +695,7 @@ class TitleMenu(PanelSurface):
             from pyrolyze._windows_caption import apply_caption
             apply_caption(int(window.winId()), dark=t.scheme == "dark", canvas=t.canvas, text=t.text)
         self.widget.setMinimumHeight(height)
-        window.setStyleSheet(
-            f"QWidget {{color:{t.text}; background:{t.canvas};}} "
-            "QTabWidget::tab-bar {alignment:left;} "
-            f"QTabWidget::pane {{background:{t.window}; border:0; padding:0;}}"
-        )
+        _theme_window(window, t)
 
     def close(self):
         if self.overlay is not None:
