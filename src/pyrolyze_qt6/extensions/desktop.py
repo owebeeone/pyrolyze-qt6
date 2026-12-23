@@ -24,7 +24,7 @@ from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from pyrolyze_qt6.motion import reduced_motion as reduced_motion
 from pyrolyze_qt6.native_host import mount_root as mount_root
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -628,6 +628,43 @@ class Surface(_Header, PanelSurface):
         menu.deleteLater()
         if chosen and chosen.action:
             chosen.action()
+
+
+class _CaptionGlow(QWidget):
+    """Translucent edge light, outside the layout and transparent to title drags."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("desktop.caption-glow")
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_NoSystemBackground)
+        self.setFocusPolicy(Qt.NoFocus)
+
+    def paintEvent(self, event):
+        light = QLinearGradient(0, 0, 0, self.height())
+        light.setColorAt(0, QColor(0, 197, 255, 15))
+        light.setColorAt(.65, QColor(0, 197, 255, 50))
+        light.setColorAt(.92, QColor(0, 184, 255, 130))
+        light.setColorAt(1, QColor(0, 145, 235, 245))
+        with QPainter(self) as painter:
+            painter.fillRect(self.rect(), light)
+
+
+def caption_glow(parent, enabled):
+    if parent is None:
+        return
+    glow = getattr(parent, "_caption_glow", None)
+    if not enabled:
+        if glow is not None and not glow.isHidden():
+            glow.hide()
+        return
+    if glow is None:
+        parent._caption_glow = glow = _CaptionGlow(parent)
+    handle = parent.window().windowHandle()
+    height = max(32, handle.safeAreaMargins().top()) if handle and hasattr(handle, "safeAreaMargins") else 32
+    glow.setGeometry(0, 0, parent.width(), min(height, parent.height()))
+    glow.show()
+    glow.raise_()
 
 
 class TitleMenu(PanelSurface):

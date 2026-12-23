@@ -41,6 +41,7 @@ class ImageView:
     title: str
     message: str
     filename: str
+    toast: str = ""
 
 
 @dataclass(frozen=True)
@@ -166,6 +167,27 @@ class Canvas(QWidget):
                 self.draw_title(painter, self.spec.title)
             if self.spec.message:
                 painter.drawText(self.rect(), Qt.AlignCenter, self.spec.message)
+
+            if self.spec.toast:
+                self.draw_toast(painter, self.spec.toast)
+
+    def draw_toast(self, painter, text):
+        # Paint in logical pixels, outside the captured image and hit testing.
+        flags = Qt.AlignCenter | Qt.TextWordWrap
+        available = self.rect().adjusted(20, 0, -20, 0)
+        if available.width() < 1:
+            return
+        box = painter.fontMetrics().boundingRect(available, flags, text)
+        box.moveCenter(self.rect().center())
+        box.moveBottom(self.height() - 24)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QColor(self.theme.accent))
+        painter.setBrush(QColor(self.theme.panel))
+        painter.drawRoundedRect(QRectF(box.adjusted(-12, -7, 12, 7)), 9, 9)
+        painter.setPen(QColor(self.theme.text))
+        painter.drawText(available.adjusted(0, box.top(), 0, box.bottom() - available.bottom()), flags, text)
+        painter.restore()
 
     def draw_title(self, painter, text):
         metrics = painter.fontMetrics()
