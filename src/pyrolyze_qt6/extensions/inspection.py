@@ -45,6 +45,9 @@ class ImageView:
     message: str
     filename: str
     toast: str = ""
+    # Opt into (steps, u, v) for wheel and zoom. Coordinates are centered,
+    # right/up positive, in units of the shorter canvas dimension.
+    cursor_zoom: bool = False
 
 
 @dataclass(frozen=True)
@@ -113,7 +116,9 @@ class Canvas(QWidget):
         super().__init__(parent)
         self.setObjectName(spec.name + ".canvas")
         self.setMinimumSize(220, 180)
+        self.spec = spec
         self.command = spec.command
+        self._drag_anchor = None
         self.renderer = None
         self.image = self.state = self.press = None
         self.setFocusPolicy(Qt.StrongFocus)
@@ -216,13 +221,29 @@ class Canvas(QWidget):
             if not image.save(path, "PNG"):
                 QMessageBox.warning(self, "PNG", f"Could not save {path}")
 
+    def _anchor(self, point):
+        width, height = self.width(), self.height()
+        span = min(width, height)
+        return (point.x() - width / 2) / span, (height / 2 - point.y()) / span
+
+    def _zoom(self, command, steps, anchor):
+        self.command(command, (steps, *anchor) if getattr(self.spec, "cursor_zoom", False) else steps)
+
+    def _transition(self, event):
+        mode = drag_mode(event.buttons())
+        if mode != "zoom":
+            self._drag_anchor = None
+        elif self._drag_anchor is None:
+            self._drag_anchor = self._anchor(event.position())
+        # A button transition starts a new delta, never a new pick.
+        self.press = (event.position(), event.buttons(), self.press is not None)
+        self.setCursor(drag_cursor(mode, self.devicePixelRatioF()))
+
     def mousePressEvent(self, event):
         if event.button() in (Qt.LeftButton, Qt.MiddleButton, Qt.RightButton):
             self.setFocus()
             self.command("begin-drag")
-            # A button transition starts a new delta, never a new pick.
-            self.press = (event.position(), event.buttons(), self.press is not None)
-            self.setCursor(drag_cursor(drag_mode(event.buttons()), self.devicePixelRatioF()))
+            self._transition(event)
 
     def mouseMoveEvent(self, event):
         if self.press is None:
@@ -236,7 +257,7 @@ class Canvas(QWidget):
         if mode == "zoom":
             if delta.y():
                 # One wheel step per 24 logical pixels, independent of event frequency.
-                self.command("zoom", delta.y() / 24)
+                self._zoom("zoom", delta.y() / 24, self._drag_anchor)
         elif not delta.isNull():
             self.command("move", (delta.x(), delta.y(), min(self.width(), self.height()),
                                   mode == "pan"))
@@ -246,10 +267,9 @@ class Canvas(QWidget):
             return
         point, buttons, dragging = self.press
         if event.buttons():
-            self.press = (event.position(), event.buttons(), True)
-            self.setCursor(drag_cursor(drag_mode(event.buttons()), self.devicePixelRatioF()))
+            self._transition(event)
             return
-        self.press = None
+        self.press = self._drag_anchor = None
         self.command("end-drag")
         self.setCursor(Qt.OpenHandCursor)
         if (buttons == Qt.LeftButton and event.button() == Qt.LeftButton and not dragging
@@ -259,7 +279,7 @@ class Canvas(QWidget):
     def wheelEvent(self, event):
         if self.press:
             self.press = (event.position(), self.press[1], True)
-        self.command("wheel", event.angleDelta().y()/120)
+        self._zoom("wheel", event.angleDelta().y() / 120, self._anchor(event.position()))
         event.accept()
 
 

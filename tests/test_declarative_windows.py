@@ -1103,14 +1103,17 @@ def test_inspection_drag_cursors_follow_button_chords():
 _CURSORS = """
 from types import SimpleNamespace
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication
-from pyrolyze_qt6.extensions.inspection import Canvas
+from pyrolyze_qt6.extensions.inspection import Canvas, ImageView
 from pyrolyze_qt6.extensions._inspection_cursor import drag_cursor
 
 app = QApplication([])
 actions = []
-canvas = Canvas(None, SimpleNamespace(name='viewer', command=lambda *args: actions.append(args)))
+spec = ImageView("viewer", None, None, lambda *args: actions.append(args), (), (0, 0, True),
+                 None, None, "#ffffff", "", "", "sample.png")
+assert not spec.cursor_zoom
+canvas = Canvas(None, spec)
 canvas.renderer = SimpleNamespace(pick=lambda x, y: (x, y))
 for scale in (1, 2):
     images = []
@@ -1125,11 +1128,11 @@ for scale in (1, 2):
 
 left, right, middle = Qt.LeftButton, Qt.RightButton, Qt.MiddleButton
 held = Qt.NoButton
-def toggle(button, expected):
+def toggle(button, expected, x=30, y=40):
     global held
     held ^= button
     kind = QEvent.MouseButtonPress if button & held else QEvent.MouseButtonRelease
-    point = QPointF(30, 40)
+    point = QPointF(x, y)
     app.sendEvent(canvas, QMouseEvent(kind, point, point, button, held, Qt.NoModifier))
     if expected:
         cursor = drag_cursor(expected, canvas.devicePixelRatioF())
@@ -1137,8 +1140,8 @@ def toggle(button, expected):
     else:
         assert canvas.cursor().shape() == Qt.OpenHandCursor
 
-def move():
-    point = QPointF(37, 64)
+def move(x=37, y=64):
+    point = QPointF(x, y)
     app.sendEvent(canvas, QMouseEvent(QEvent.MouseMove, point, point, Qt.NoButton, held, Qt.NoModifier))
 
 toggle(left, 'orbit')
@@ -1159,4 +1162,45 @@ assert not any(action[0] == 'select' for action in actions)
 toggle(left, 'orbit')
 toggle(left, None)
 assert actions[-1] == ('select', (30, 40))
+
+def wheel(x, y, angle):
+    point = QPointF(x, y)
+    event = QWheelEvent(point, point, QPoint(), QPoint(0, angle), held, Qt.NoModifier, Qt.NoScrollPhase, False)
+    app.sendEvent(canvas, event)
+    assert event.isAccepted()
+
+wheel(11, 22, -60)
+assert actions[-1] == ('wheel', -.5)
+from dataclasses import replace
+canvas.present(replace(spec, cursor_zoom=True))
+canvas.resize(600, 300)
+wheel(450, 75, 120)
+wheel(0, 225, -60)
+assert actions[-2:] == [('wheel', (1, .5, .25)), ('wheel', (-.5, -1, -.25))]
+toggle(middle, 'zoom', 337.5, 75)
+move(100, 99)
+assert actions[-1] == ('zoom', (1, .125, .25))
+# Wheel input does not replace a held drag anchor.
+wheel(300, 150, 60)
+move(500, 138)
+assert actions[-2:] == [('wheel', (.5, 0, 0)), ('zoom', (-.5, .125, .25))]
+toggle(middle, None)
+
+canvas.resize(300, 600)
+toggle(right, 'pan', 75, 225)
+toggle(left, 'zoom', 225, 450)
+move(150, 498)
+assert actions[-1] == ('zoom', (2, .25, -.5))
+# Retain the anchor while a chord changes but stays in zoom mode.
+toggle(middle, 'zoom', 155, 500)
+toggle(right, 'zoom', 160, 505)
+move(165, 481)
+assert actions[-1] == ('zoom', (-1, .25, -.5))
+toggle(middle, 'orbit', 75, 300)
+toggle(right, 'zoom', 0, 75)
+move(215, 99)
+assert actions[-1] == ('zoom', (1, -.5, .75))
+toggle(left, 'pan')
+toggle(right, None)
+assert [a for a in actions if a[0] == 'select'] == [('select', (30, 40))]
 """
