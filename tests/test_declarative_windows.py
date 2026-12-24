@@ -671,6 +671,31 @@ for colors, scheme in ((theme, Qt.ColorScheme.Light), (dark, Qt.ColorScheme.Dark
             point.setY(y)
             if control.hitButton(point):
                 assert palette.childAt(control.mapTo(palette, point)) == control, control.text()
+# Theme switches and changing both desktop scales must reach the children
+# of the styled palette as well as the palette container.
+from pyrolyze_qt6.extensions.controls import ControlSpacing, text_size
+for scheme, base in [('dark', dark), ('light', theme)]:
+    colors = SimpleNamespace(**vars(base), scheme=scheme, accent='#e2b04a', on_accent='#191919')
+    for zoom, font in [(1, 10.5), (1, 12.5), (1, 13), (1, 15), (1.5, 15), (.7, 10), (1, 10)]:
+        appearance = SimpleNamespace(palette=colors, zoom=zoom, font_scale=font)
+        DesktopGroup.sync(host, appearance)
+        for expanded in [False, True]:
+            binding.update(replace(spec, theme=colors, position=(0, 0, expanded)))
+            app.processEvents()
+            assert palette.grid.horizontalSpacing() == ControlSpacing(zoom).button_gap
+            assert palette.mask().contains(palette.grip.center().toPoint())
+            assert palette.outline.boundingRect().bottom() + 2 <= palette.height()
+            for b in [palette.toggle, *controls]:
+                assert b.font().pixelSize() == text_size(appearance)
+                if b.isVisible():
+                    area = QWidgetItem(b).geometry()
+                    assert b.parentWidget().rect().contains(area), (zoom, font, b.text(), area)
+                    assert area.width() >= b.fontMetrics().horizontalAdvance(b.text()), b.text()
+                    assert area.height() >= b.fontMetrics().height(), (b.text(), area)
+                    center = b.mapTo(palette, b.rect().center())
+                    assert palette.childAt(center) == b and palette.mask().contains(center)
+            QTest.mouseClick(palette.toggle, Qt.LeftButton)
+            assert actions.pop() == (0, 0, not expanded)
 QTest.mouseClick(binding.widget.buttons['Redo'], Qt.LeftButton)
 assert 'test' not in actions
 QTest.mouseClick(binding.widget.buttons['Open'], Qt.LeftButton)
@@ -888,7 +913,52 @@ if app.platformName() == 'cocoa':
     drawer.refresh()
     app.processEvents()
     assert button_fill(panel.controls['show']) == button_fill(command)
+    if app.style().name() == "macos":
+        from PySide6.QtWidgets import QStyle, QStyleOptionButton
+        for scale, pixels in [(10.5, 14), (12.5, 16), (13, 17), (15, 20), (10, 13)]:
+            shell.appearance = SimpleNamespace(theme='gyldan', palette=gyldan, zoom=1, font_scale=scale)
+            panel.refresh()
+            drawer.refresh()
+            app.processEvents()
+            assert current.isChecked() and not command.isChecked()
+            for control in (panel.controls['show'], command, current):
+                assert control.font().pixelSize() == pixels
+                assert not control.styleSheet()
+                if pixels >= 17:
+                    assert control.height() > 32
+                    face = QWidgetItem(control).geometry().translated(-control.pos())
+                    assert face.height() >= control.fontMetrics().height()
+                    image = control.grab().toImage()
+                    ratio = image.devicePixelRatio()
+                    y = round((face.top() + 1) * ratio)
+                    # Large commands use a rounded face. The outside corner
+                    # must expose a different color from the interior.
+                    assert image.pixelColor(0, y) != image.pixelColor(round(9 * ratio), y)
+                else:
+                    assert control.height() == 32
+                    option = QStyleOptionButton()
+                    control.initStyleOption(option)
+                    contents = control.style().subElementRect(QStyle.SE_PushButtonContents, option, control)
+                    assert contents.height() >= control.fontMetrics().height()
+                assert control.hitButton(control.rect().center())
 
+# Permanent panels reclaim the same space as the drawer when content fits.
+full = panel.body.height()
+for height in (full, full - 1, full, full + 50, 52, full):
+    host.resize(200, height)
+    panel.refresh()
+    app.processEvents()
+    bar = panel.scroll.verticalScrollBar()
+    assert bar.isVisible() == (height < full)
+    assert panel.body.width() == panel.scroll.viewport().width()
+    button = panel.controls["show"]
+    assert button.x() == panel.body.width() - button.geometry().right() - 1
+    assert panel.scroll.width() - panel.body.width() == (bar.width() if bar.isVisible() else 0)
+    if bar.isVisible():
+        bar.setValue(bar.maximum())
+        last = panel.controls["current"]
+        assert last.mapTo(panel.scroll.viewport(), last.rect().center()).y() < height
+host.resize(200, 480)
 assert QWidgetItem(current).geometry().top() - QWidgetItem(command).geometry().bottom() - 1 == 6
 for height, scrolling in [(480, False), (54, True), (480, False)]:
     overlay.resize(200, height)
@@ -912,4 +982,181 @@ for control in (current, command):
         if control.hitButton(point):
             assert drawer.body.childAt(control.mapTo(drawer.body, point)) == control
 host.close()
+"""
+
+
+def test_stationary_slider_keeps_screen_track_and_releases_capture():
+    _run("transactional", _SLIDER, platform="cocoa" if sys.platform == "darwin" else "offscreen")
+
+
+_SLIDER = """
+from types import SimpleNamespace
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QMouseEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QWidget
+from pyrolyze_qt6.extensions._slider import DesktopSlider, SliderRow
+
+app = QApplication([])
+host = QWidget()
+host.setAttribute(Qt.WA_DontShowOnScreen)
+host.resize(500, 300)
+host.move(app.primaryScreen().availableGeometry().center() - host.rect().center())
+changes = []
+slider = DesktopSlider(host, changes.append)
+slider.setGeometry(10, 50, 220, 28)
+slider.setAccessibleName('Scale')
+appearance = SimpleNamespace(palette=SimpleNamespace(window='#333333', panel='#222222',
+                                                     text='#eeeeee', accent='#ffe181'))
+item = SimpleNamespace(minimum=.7, maximum=1.5, step=.05, value=1, stationary=True, value_format='.0%')
+slider.present(item, appearance)
+host.show()
+app.processEvents()
+
+def send(kind, x):
+    point = origin + QPoint(x, 14)
+    app.sendEvent(slider, QMouseEvent(kind, QPointF(slider.mapFromGlobal(point)), QPointF(point),
+                  Qt.NoButton if kind == QEvent.MouseMove else Qt.LeftButton,
+                  Qt.NoButton if kind == QEvent.MouseButtonRelease else Qt.LeftButton, Qt.NoModifier))
+
+def released():
+    assert slider._overlay is None and QWidget.mouseGrabber() is None
+
+assert not changes
+origin = slider.mapToGlobal(QPoint())
+send(QEvent.MouseButtonPress, 110)
+track = slider._overlay.track
+slider.setGeometry(107, 130, 320, 40)
+slider.present(item, appearance)
+app.processEvents()
+assert track.mapToGlobal(QPoint()) == origin, (track.mapToGlobal(QPoint()), origin)
+assert track.width() == 220
+assert QWidget.mouseGrabber() is slider
+send(QEvent.MouseMove, 250)
+assert changes[-1] == 1.5 and track.value() == slider.maximum()
+assert '150%' in slider._overlay.readout.text()
+send(QEvent.MouseButtonRelease, -30)
+released()
+assert slider.value() == 0 and changes[-1] == .7
+origin = slider.mapToGlobal(QPoint())
+send(QEvent.MouseButtonPress, 300)
+QTest.keyClick(slider, Qt.Key_Escape)
+released()
+assert changes[-1] == .7
+QTest.keyClick(slider, Qt.Key_Right)
+assert changes[-1] == .75
+for interrupt in (lambda: slider.setEnabled(False), slider.hide,
+                  lambda: app.sendEvent(host, QEvent(QEvent.WindowDeactivate))):
+    send(QEvent.MouseButtonPress, 150)
+    interrupt()
+    released()
+    slider.setEnabled(True)
+    slider.show()
+item.stationary = False
+slider.present(item, appearance)
+send(QEvent.MouseButtonPress, 160)
+assert slider._overlay is None
+send(QEvent.MouseButtonRelease, 160)
+changes.clear()
+row = SliderRow(host, changes.append)
+row.setAccessibleName("Font scale")
+row.show()
+appearance.zoom = 1.5
+item.id = "font_scale-slider"
+item.value_format = "g"
+item.stationary = True
+item.minimum, item.maximum, item.step, item.value = 5, 15, .5, 10
+for scheme in ("light", "dark"):
+    appearance.palette.scheme = scheme
+    row.present(item, appearance)
+    row.resize(104, row.sizeHint().height())
+    app.processEvents()
+    assert row.width() == 104, (row.size(), row.minimumSizeHint())
+    assert row.rect().contains(row.more.geometry())
+    assert row.less.geometry().right() < row.track.x()
+    assert row.more.x() > row.track.geometry().right()
+    assert row.less.accessibleName() == 'Decrease font scale'
+    assert row.more.accessibleName() == 'Increase font scale'
+assert not changes
+QTest.mouseClick(row.more, Qt.LeftButton)
+item.value = 10.5
+row.present(item, appearance)
+QTest.mouseClick(row.less, Qt.LeftButton)
+assert changes == [10.5, 10]
+for limit, button in [(5, row.less), (15, row.more)]:
+    item.value = limit
+    row.present(item, appearance)
+    assert not button.isEnabled()
+    QTest.mouseClick(button, Qt.LeftButton)
+row.setEnabled(False)
+row.present(item, appearance)
+assert not any(c.isEnabled() for c in (row.less, row.track, row.more))
+assert changes == [10.5, 10]
+host.close()
+"""
+
+
+def test_inspection_drag_cursors_follow_button_chords():
+    _run("transactional", _CURSORS, platform="cocoa" if sys.platform == "darwin" else "offscreen")
+
+
+_CURSORS = """
+from types import SimpleNamespace
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QMouseEvent
+from PySide6.QtWidgets import QApplication
+from pyrolyze_qt6.extensions.inspection import Canvas
+from pyrolyze_qt6.extensions._inspection_cursor import drag_cursor
+
+app = QApplication([])
+actions = []
+canvas = Canvas(None, SimpleNamespace(name='viewer', command=lambda *args: actions.append(args)))
+canvas.renderer = SimpleNamespace(pick=lambda x, y: (x, y))
+for scale in (1, 2):
+    images = []
+    for mode in ('orbit', 'pan', 'zoom'):
+        cursor = drag_cursor(mode, scale)
+        assert cursor.hotSpot() == QPoint(18, 18)
+        image = cursor.pixmap().toImage()
+        assert image.width() == image.height() == 36 * scale
+        assert image.devicePixelRatio() == scale
+        assert image not in images
+        images.append(image)
+
+left, right, middle = Qt.LeftButton, Qt.RightButton, Qt.MiddleButton
+held = Qt.NoButton
+def toggle(button, expected):
+    global held
+    held ^= button
+    kind = QEvent.MouseButtonPress if button & held else QEvent.MouseButtonRelease
+    point = QPointF(30, 40)
+    app.sendEvent(canvas, QMouseEvent(kind, point, point, button, held, Qt.NoModifier))
+    if expected:
+        cursor = drag_cursor(expected, canvas.devicePixelRatioF())
+        assert canvas.cursor().pixmap().toImage() == cursor.pixmap().toImage()
+    else:
+        assert canvas.cursor().shape() == Qt.OpenHandCursor
+
+def move():
+    point = QPointF(37, 64)
+    app.sendEvent(canvas, QMouseEvent(QEvent.MouseMove, point, point, Qt.NoButton, held, Qt.NoModifier))
+
+toggle(left, 'orbit')
+move()
+assert actions[-1][0] == 'move' and not actions[-1][1][-1]
+toggle(right, 'zoom')
+move()
+assert actions[-1] == ('zoom', 1)
+toggle(left, 'pan')
+move()
+assert actions[-1][0] == 'move' and actions[-1][1][-1]
+toggle(left, 'zoom')
+toggle(right, 'orbit')
+toggle(left, None)
+toggle(middle, 'zoom')
+toggle(middle, None)
+assert not any(action[0] == 'select' for action in actions)
+toggle(left, 'orbit')
+toggle(left, None)
+assert actions[-1] == ('select', (30, 40))
 """

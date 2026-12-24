@@ -154,17 +154,35 @@ class DesktopComboBox(QComboBox):
                 painter.drawPolyline(QPolygonF([QPointF(-3, dy), QPointF(0, dy * 4), QPointF(3, dy)]))
 
 
-def paint_selected(button, theme):
+def paint_rounded_command(button, theme):
+    """Use the native layout rectangle, including room for the Cocoa shadow."""
+    selected = button.isChecked()
+    enabled = button.isEnabled()
+    dark = dark_controls(theme)
+    ink = QColor(theme.on_accent if selected else ("#ffffff" if dark else theme.text))
+    if selected:
+        fill = accent_fill(theme, enabled, button.isDown(), button.underMouse())
+    else:
+        fill = QColor(command_face(theme) if dark else "#ffffff")
+        if enabled and (button.isDown() or button.underMouse()):
+            fill = fill.darker(126 if button.isDown() else 110)
+        if not enabled:
+            fill = blend(fill, theme.window, .45)
+    if not enabled:
+        ink = blend(ink, fill, .45)
+
     rect = QWidgetItem(button).geometry().translated(-button.pos())
-    fill = accent_fill(theme, button.isEnabled(), button.isDown(), button.underMouse())
     with QPainter(button) as painter:
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
+        if not selected:
+            painter.setBrush(QColor(0, 0, 0, 45))
+            painter.drawRoundedRect(rect.translated(0, 1), 5, 5)
         painter.setBrush(fill)
         painter.drawRoundedRect(rect, 5, 5)
-        painter.setPen(QColor(theme.on_accent if button.isEnabled() else theme.text))
-        painter.drawText(rect, Qt.AlignCenter, button.text())
+        painter.setPen(ink)
+        painter.drawText(rect, Qt.AlignCenter | Qt.TextHideMnemonic, button.text())
         if button.hasFocus():
-            painter.setPen(QPen(QColor(theme.on_accent), 1, Qt.DashLine))
+            painter.setPen(QPen(ink, 1, Qt.DashLine))
             painter.setBrush(Qt.NoBrush)
             painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), 4, 4)

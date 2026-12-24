@@ -10,6 +10,7 @@ from functools import partial
 
 from pyrolyze.api import pyrolyze
 from pyrolyze_qt6.extensions._control_colors import CheckColumn, DesktopComboBox
+from pyrolyze_qt6.extensions._inspection_cursor import drag_cursor, drag_mode
 from pyrolyze_qt6.extensions.controls import ControlSpacing, DesktopButton, DesktopGroup, panel_colors
 from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from PySide6.QtCore import Qt, QSignalBlocker, QSize, QPointF, QRectF
@@ -221,7 +222,7 @@ class Canvas(QWidget):
             self.command("begin-drag")
             # A button transition starts a new delta, never a new pick.
             self.press = (event.position(), event.buttons(), self.press is not None)
-            self.setCursor(Qt.ClosedHandCursor)
+            self.setCursor(drag_cursor(drag_mode(event.buttons()), self.devicePixelRatioF()))
 
     def mouseMoveEvent(self, event):
         if self.press is None:
@@ -231,13 +232,14 @@ class Canvas(QWidget):
         if not dragging and buttons == Qt.LeftButton and delta.manhattanLength() <= 3:
             return
         self.press = (event.position(), buttons, True)
-        if buttons & Qt.MiddleButton or (buttons & Qt.LeftButton and buttons & Qt.RightButton):
+        mode = drag_mode(buttons)
+        if mode == "zoom":
             if delta.y():
                 # One wheel step per 24 logical pixels, independent of event frequency.
                 self.command("zoom", delta.y() / 24)
         elif not delta.isNull():
             self.command("move", (delta.x(), delta.y(), min(self.width(), self.height()),
-                                  buttons == Qt.RightButton))
+                                  mode == "pan"))
 
     def mouseReleaseEvent(self, event):
         if self.press is None:
@@ -245,6 +247,7 @@ class Canvas(QWidget):
         point, buttons, dragging = self.press
         if event.buttons():
             self.press = (event.position(), event.buttons(), True)
+            self.setCursor(drag_cursor(drag_mode(event.buttons()), self.devicePixelRatioF()))
             return
         self.press = None
         self.command("end-drag")
@@ -271,11 +274,10 @@ class Palette(DesktopGroup):
         self.setCursor(Qt.SizeAllCursor)
         self.setToolTip("Drag to move tools")
         layout = QVBoxLayout(self)
-        space = ControlSpacing()
+        self.space = space = ControlSpacing()
         layout.setSpacing(space.header + space.button_clearance)
         self.toggle = button(name, "Tools", self.expand)
         layout.addWidget(self.toggle)
-        self.padding = space.margin + 1
         self.body = QWidget()
         self.body.setCursor(Qt.ArrowCursor)
         layout.addWidget(self.body)
@@ -286,8 +288,22 @@ class Palette(DesktopGroup):
 
     def apply_appearance(self, appearance):
         super().apply_appearance(appearance)
+        self.space = ControlSpacing(appearance.zoom)
+        self.layout().setSpacing(self.space.header + self.space.button_clearance)
+        self.grid.setHorizontalSpacing(self.space.button_gap)
+        # A styled ancestor can stop font inheritance at the grid's QWidget.
+        # Explicitly resize both the header and every already-mounted action.
+        for control in self.findChildren(DesktopButton):
+            self.style_command(control, appearance)
+        self.grid.invalidate()
+        self.layout().invalidate()
         if hasattr(self, "position"):
             self.place(self.position)
+
+    def style_command(self, control, appearance):
+        control.theme = appearance.palette
+        control.setFont(self.font())
+        control.update()
 
     def resizeEvent(self, event):
         # Leave the area below the projecting grip available for picking and orbit.
@@ -344,11 +360,11 @@ class Palette(DesktopGroup):
         self.toggle.initStyleOption(option)
         option.rect.setSize(self.toggle.sizeHint())
         bezel = self.toggle.style().subElementRect(QStyle.SE_PushButtonLayoutItem, option, self.toggle)
-        self.grid.setVerticalSpacing(ControlSpacing().grid_row(bezel.top()))
+        self.grid.setVerticalSpacing(self.space.grid_row(bezel.top()))
         bottom = max(0, option.rect.bottom() - bezel.bottom()) if bezel.isValid() else 0
         # Asymmetric native insets include room for the button's drop shadow.
         shadow = max(0, (bottom - bezel.top()) // 2)
-        pad = self.padding
+        pad = self.space.margin + 1
         lower = pad + 2 + shadow - (bottom if expanded else 0)
         self.layout().setContentsMargins(14 + pad, pad, pad + 1, max(0, lower))
 
@@ -393,6 +409,9 @@ class Viewport(QWidget):
                 control = button(spec.name, action.label, partial(self.invoke, index))
                 span = 2 if index == len(spec.actions) - 1 and index % 2 == 0 else 1
                 tools.grid.addWidget(control, index//2, index%2, 1, span)
+                appearance = getattr(tools.window(), "_desktop_appearance", None)
+                if appearance is not None:
+                    tools.style_command(control, appearance)
                 self.buttons[action.label] = control
         for action in spec.actions:
             self.buttons[action.label].setToolTip(action.tooltip)

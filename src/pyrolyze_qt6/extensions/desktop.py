@@ -1,7 +1,7 @@
 # fmt: off
 #@pyrolyze
 # fmt: on
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from itertools import groupby
 from PIL.ImageQt import ImageQt
@@ -20,6 +20,7 @@ from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
 from pyrolyze_qt6.extensions._control_colors import DesktopCheckBox
+from pyrolyze_qt6.extensions._slider import SliderRow
 from pyrolyze_qt6.extensions._tab_drag import TabDrag, tab_id_at
 from pyrolyze_qt6.extensions.controls import ControlSpacing, DesktopButton, DesktopGroup, DesktopLabel, drawer_fill, panel_colors, text_size
 from pyrolyze_qt6.extensions.magic_tabs import _TabContents, _Pane
@@ -446,10 +447,13 @@ class Caption(_Header):
 
 
 class Surface(_Header, PanelSurface):
+    supports_slider = True
+
     def __init__(self, w, m):
         super().__init__(w, m)
         if self.kind == "bar":
             self.shell.backdrop.attach(w, WallpaperLayer(w))
+        self._unmount = {}
         self.scroll = QScrollArea(w)
         self.scroll.setFrameShape(QScrollArea.NoFrame)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -466,7 +470,7 @@ class Surface(_Header, PanelSurface):
         return self.widget.height()
 
     def width(self):
-        return self.widget.width() - 16
+        return self.widget.width()
 
     def begin(self, width):
         w = self.widget
@@ -537,9 +541,12 @@ class Surface(_Header, PanelSurface):
         if self.shell is not None:
             size = text_size(self.a, item.kind)
         key = item.id
-        if key not in self.controls:
+        created = key not in self.controls
+        if created:
             if item.kind in DesktopLabel.kinds:
                 control = DesktopLabel(self.body)
+            elif item.kind == "slider":
+                control = SliderRow(self.body, partial(self.invoke, key))
             elif item.kind == "input":
                 control = QLineEdit(self.body)
                 control.textEdited.connect(lambda text: self.invoke(key, text))
@@ -550,21 +557,26 @@ class Surface(_Header, PanelSurface):
             else:
                 control = DesktopButton(item.label, partial(self.invoke, key), self.body)
             self.controls[key] = control
-            control.setObjectName("desktop." + key)
             control.show()
         c = self.controls[key]
         c.setGeometry(*box)
         c.setEnabled(item.enabled)
-        c.setAccessibleName(self.accessible(item))
+        default_name = "desktop." + key + (".row" if isinstance(c, SliderRow) else "")
+        c.setObjectName(getattr(item, "object_name", "") or default_name)
+        c.setAccessibleName(getattr(item, "accessible_name", "") or self.accessible(item))
+        c.setToolTip(getattr(item, "tooltip", ""))
         if isinstance(c, DesktopLabel):
             c.present(item, self.t, size)
         elif isinstance(c, DesktopButton):
             c.present(item, self.t, self.bg, size, navigation=self.kind == "rail")
+            self._menu(c, key, getattr(item, "menu_actions", ()))
         else:
             font = c.font()
             font.setPixelSize(size)
             c.setFont(font)
-            if isinstance(c, QLineEdit):
+            if isinstance(c, SliderRow):
+                c.present(item, self.a)
+            elif isinstance(c, QLineEdit):
                 c.setPlaceholderText(item.label)
                 if c.text() != item.value:
                     c.setText(item.value)
@@ -572,6 +584,49 @@ class Surface(_Header, PanelSurface):
                 c.theme = self.t
                 c.setText(item.label)
                 c.setChecked(bool(item.value))
+
+        if created:
+            if unmount := getattr(item, "on_unmount", None):
+                self._unmount[c] = unmount
+            if mount := getattr(item, "on_mount", None):
+                mount(c)
+
+    def _menu(self, button, key, choices):
+        # An open check menu shares these actions with its button. Update
+        # state in place and resolve callbacks from the latest panel items.
+        previous = getattr(button, "_panel_actions", {})
+        if not previous and not choices:
+            return
+        current = {}
+        for choice in choices:
+            name = choice.object_name
+            action = previous.get(name)
+            if action is None:
+                action = button.addAction(choice.label)
+                action.setObjectName(name)
+                action.setCheckable(True)
+                action.triggered.connect(partial(self._choose, key, name))
+            action.setEnabled(button.isEnabled())
+            action.setText(choice.label)
+            action.setChecked(choice.checked)
+            current[name] = action
+        for name in previous.keys() - current.keys():
+            button.removeAction(previous[name])
+            previous[name].deleteLater()
+        if list(current.values()) != button.actions():
+            for action in current.values():
+                button.removeAction(action)
+            button.addActions(list(current.values()))
+        button._panel_actions = current
+
+    def _choose(self, key, name, checked=False):
+        item = self.items.get(key)
+        if item is None or not item.enabled or id(self.widget) not in self.shell.views:
+            return
+        for choice in getattr(item, "menu_actions", ()):
+            if choice.object_name == name:
+                self.mount.invoke(replace(item, action=choice.action))
+                return
 
     def _fit_rows(self, rows, width):
         # Keep the plugin's row grouping and weights. QWidgetItem accounts for
@@ -612,19 +667,17 @@ class Surface(_Header, PanelSurface):
         return y + space.margin
 
     def end(self, height):
-        gutter = self.scroll.verticalScrollBar().sizeHint().width()
-        width = max(1, self.scroll.width() - gutter)
+        width = max(1, self.scroll.width())
         if self.kind == "bar":
             height = self.widget.height()
         else:
             groups = groupby(self.items.values(), key=lambda i: self.controls[i.id].y())
             rows = [list(group) for _, group in groups]
-            # The drawer already excludes the resize handle. Reserve space
-            # for the scrollbar only if the full-width content overflows.
-            if self.kind == "rail":
-                width = max(1, self.scroll.width())
+            # Start from the whole scroll area on every reflow. The viewport
+            # may still reflect a scrollbar from the preceding layout.
             height = self._fit_rows(rows, width)
-            if self.kind == "rail" and height > self.scroll.height():
+            if height > self.scroll.height():
+                gutter = self.scroll.verticalScrollBar().sizeHint().width()
                 width = max(1, width - gutter)
                 height = self._fit_rows(rows, width)
             for control in self.controls.values():
@@ -633,10 +686,14 @@ class Surface(_Header, PanelSurface):
         self.body.resize(width, height)
 
     def remove(self, c):
+        if unmount := self._unmount.pop(c, None):
+            unmount(c)
         c.hide()
         c.deleteLater()
 
     def close(self):
+        for control in tuple(self._unmount):
+            self._unmount.pop(control)(control)
         if self.float_header is not None:
             self.remove_header()
         self.shell.backdrop.detach(self.widget)

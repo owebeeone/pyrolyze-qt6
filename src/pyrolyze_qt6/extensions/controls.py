@@ -2,9 +2,11 @@
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QShortcut
-from PySide6.QtWidgets import QGraphicsDropShadowEffect, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication, QGraphicsDropShadowEffect, QLabel, QPushButton, QStyle, QStyleOptionButton, QWidget,
+)
 
-from ._control_colors import accent_fill, blend, command_face, dark_controls, paint_backing, paint_selected
+from ._control_colors import accent_fill, blend, command_face, dark_controls, paint_backing, paint_rounded_command
 
 
 def panel_colors(appearance):
@@ -119,12 +121,31 @@ class DesktopButton(QPushButton):
 
     theme = None
 
+    def _mac_command(self):
+        return (self.theme is not None and QApplication.style().name() == "macos"
+                and not self.styleSheet() and self.icon().isNull() and "\n" not in self.text())
+
+    def sizeHint(self):
+        hint = super().sizeHint()
+        # Cocoa switches to a square bezel above 32 logical pixels. Keep
+        # the rounded bezel only when its native content area fits the font.
+        if hint.height() > 32 and self._mac_command():
+            option = QStyleOptionButton()
+            self.initStyleOption(option)
+            option.rect.setSize(hint)
+            option.rect.setHeight(32)
+            contents = self.style().subElementRect(QStyle.SE_PushButtonContents, option, self)
+            if self.fontMetrics().height() <= contents.height():
+                hint.setHeight(32)
+        return hint
+
     def paintEvent(self, event):
         if not self.styleSheet():
             appearance = getattr(self.window(), "_desktop_appearance", None)
             theme = self.theme or (appearance.palette if appearance is not None else None)
-            if self.isChecked() and dark_controls(theme):
-                paint_selected(self, theme)
+            if ((self.isChecked() and dark_controls(theme))
+                    or (self.height() > 32 and self._mac_command())):
+                paint_rounded_command(self, theme)
                 return
             paint_backing(self, theme)
         super().paintEvent(event)
@@ -198,9 +219,8 @@ class DesktopButton(QPushButton):
         available = self.width() - max(8, inset)
         if width > available and len(label) > 1:
             self.setText(metrics.elidedText(label, Qt.ElideMiddle, max(0, available)))
-            self.setToolTip(label)
-        else:
-            self.setToolTip("")
+            if not self.toolTip():
+                self.setToolTip(label)
 
     def _style_choice(self, kind, t, background, size):
         # Give both kinds of selection the same fine edge. Keep
