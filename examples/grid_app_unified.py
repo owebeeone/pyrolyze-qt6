@@ -189,7 +189,7 @@ def grid(cols: int, rows: int, use_grid: bool) -> None:
 
 
 @pyrolyze
-def unified_caption(text: str, objectName: str, styleSheet: str) -> None:
+def unified_caption(text: str, objectName: str, styleSheet: str = "") -> None:
     el = _lib.static_text(text=text, objectName=objectName, styleSheet=styleSheet)
     call_native(UIElement)(kind=el.kind, props=dict(el.props))
 
@@ -217,7 +217,6 @@ def grid_app_unified() -> None:
                     unified_caption(
                         "PySide6 · QtUx (structural) + _lib.push_button / text_field / static_text",
                         "app:subtitle",
-                        "color: #555;",
                     )
                 header(cols, set_cols, rows, set_rows, use_grid, set_use_grid)
                 with QtUx.CQScrollArea(objectName="grid:scroll", widgetResizable=True):

@@ -12,6 +12,9 @@ from pyrolyze.magic_tabs import Arrangement, Floating, Rejected, TabId, Workbenc
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit
 
+from ._control_colors import blend
+from .controls import DesktopGroup
+
 
 TAB_ID_PROPERTY = "pyrolyzeMagicTabId"
 
@@ -130,7 +133,7 @@ class _Marker(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.drop: DropCue | None = None
-        self.painted = False
+        self._painted = QRegion()
         self._alpha = 0.22
         self._fade = QVariantAnimation(self)
         self._fade.setDuration(120)
@@ -149,7 +152,7 @@ class _Marker(QWidget):
             return
         self._fade.stop()
         self.drop = drop
-        self.painted = False
+        self._painted = QRegion()
         if drop is None:
             self.hide()
         else:
@@ -186,27 +189,62 @@ class _Marker(QWidget):
         else:
             painter.fillRect(self.rect(), accent)
         painter.end()
-        # A newly queued proposal is ineligible until its cue reaches paint.
-        if QRegion(self.rect()).subtracted(event.region()).isEmpty():
-            self.painted = True
+        self._painted = self._painted.united(event.region())
+
+    @property
+    def painted(self) -> bool:
+        if self.drop is None or not self.isVisible():
+            return False
+        required = QRegion(self.rect())
+        if self.drop.incoming is not None and self.drop.edge is None:
+            # An opaque drawer can cover part of the join outline. Only
+            # exposed strokes reach paint. An empty interior is not feedback.
+            outline = required.subtracted(QRegion(self.rect().adjusted(2, 2, -2, -2)))
+            required = outline.intersected(self.visibleRegion())
+        return not required.isEmpty() and required.subtracted(self._painted).isEmpty()
 
 
-class _Handle(QWidget):
+class _Handle(DesktopGroup):
+    theme = None
+    dragging = False
+
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setObjectName("magic-tabs-splitter")
         self.setAccessibleName("Resize panes")
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
 
+    def apply_appearance(self, appearance):
+        self.theme = appearance.palette
+        self.update()
+
+    def _colors(self):
+        theme = self.theme
+        if theme is None:
+            palette = self.palette()
+            base = palette.color(QPalette.Window)
+            ink = palette.color(QPalette.WindowText)
+            if self.dragging:
+                return ink, base
+            if self.underMouse():
+                return palette.color(QPalette.Highlight), palette.color(QPalette.HighlightedText)
+            return blend(base, ink, 0.58), ink
+        if self.dragging:
+            return QColor(theme.text), QColor(theme.window)
+        if self.underMouse():
+            return QColor(theme.accent), QColor(theme.on_accent)
+        if theme.scheme == "dark":
+            return blend(theme.window, theme.text, 0.58), QColor(Qt.white)
+        return blend(theme.muted, theme.window, 0.14), QColor(Qt.black)
+
     def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
+        line, mark = self._colors()
         rect = self.rect()
-        painter.fillRect(rect, self.palette().color(QPalette.ColorRole.Midlight))
-        color = QPalette.ColorRole.Highlight if self.underMouse() else QPalette.ColorRole.Mid
         grip = QRect(0, 0, 4, 32) if rect.height() > rect.width() else QRect(0, 0, 32, 4)
         grip.moveCenter(rect.center())
-        painter.fillRect(grip, self.palette().color(color))
-        painter.end()
+        with QPainter(self) as painter:
+            painter.fillRect(rect, line)
+            painter.fillRect(grip, mark)
 
 
 def set_strip_colors(bar: QTabBar, colors: dict[str, str]) -> None:
@@ -373,6 +411,9 @@ class TabDrag(QObject):
                 if index == len(self._handles):
                     self._handles.append(_Handle(root))
                 handle = self._handles[index]
+                if handle.dragging and not self._splitters.active:
+                    handle.dragging = False
+                    handle.update()
                 handle.setGeometry(*divider.bounds)
                 handle.setCursor(Qt.CursorShape.SplitVCursor if divider.vertical else Qt.CursorShape.SplitHCursor)
                 handle.show()
@@ -435,6 +476,8 @@ class TabDrag(QObject):
             if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
                 self._cancel()
                 self._splitters.begin(self._handles.index(receiver), point)
+                receiver.dragging = self._splitters.active
+                receiver.update()
                 return True
             if self._splitters.active and kind in (QEvent.Type.MouseMove, QEvent.Type.MouseButtonRelease):
                 self._splitters.move(point)

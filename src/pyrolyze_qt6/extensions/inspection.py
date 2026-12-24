@@ -9,12 +9,14 @@ from dataclasses import dataclass
 from functools import partial
 
 from pyrolyze.api import pyrolyze
+from pyrolyze_qt6.extensions._control_colors import CheckColumn, DesktopComboBox
+from pyrolyze_qt6.extensions.controls import ControlSpacing, DesktopButton, DesktopGroup, panel_colors
 from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from PySide6.QtCore import Qt, QSignalBlocker, QSize, QPointF, QRectF
-from PySide6.QtGui import QImage, QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap, QRegion
+from PySide6.QtGui import QImage, QColor, QIcon, QPainter, QPainterPath, QPen, QPalette, QPixmap, QRegion
 from PySide6.QtWidgets import (
-    QAbstractItemView, QGridLayout, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QMenu, QMessageBox,
-    QPushButton, QStyle, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView, QGridLayout, QFileDialog, QHBoxLayout, QHeaderView, QMenu, QMessageBox,
+    QStyle, QStyleOptionButton, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 
@@ -100,9 +102,8 @@ def inspection(binding, spec):
 
 
 def button(name, label, action):
-    widget = QPushButton(label)
+    widget = DesktopButton(label, action)
     widget.setObjectName(name + "." + label.lower().replace(" ", "-"))
-    widget.clicked.connect(lambda checked=False: action())
     return widget
 
 
@@ -259,7 +260,7 @@ class Canvas(QWidget):
         event.accept()
 
 
-class Palette(QWidget):
+class Palette(DesktopGroup):
     """Only the drag offset is native pointer capture. The tab owns placement."""
     offset = None
 
@@ -270,23 +271,31 @@ class Palette(QWidget):
         self.setCursor(Qt.SizeAllCursor)
         self.setToolTip("Drag to move tools")
         layout = QVBoxLayout(self)
+        space = ControlSpacing()
+        layout.setSpacing(space.header + space.button_clearance)
         self.toggle = button(name, "Tools", self.expand)
         layout.addWidget(self.toggle)
-        self.toggle.setCursor(Qt.PointingHandCursor)
-        layout.setContentsMargins(19, 5, 5, 5)
+        self.padding = space.margin + 1
         self.body = QWidget()
         self.body.setCursor(Qt.ArrowCursor)
         layout.addWidget(self.body)
         self.grid = QGridLayout(self.body)
         self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(space.button_gap)
         self.grid.setSizeConstraint(QGridLayout.SetNoConstraint)
+
+    def apply_appearance(self, appearance):
+        super().apply_appearance(appearance)
+        if hasattr(self, "position"):
+            self.place(self.position)
 
     def resizeEvent(self, event):
         # Leave the area below the projecting grip available for picking and orbit.
-        body = QRectF(self.rect()).adjusted(15, 1, -1, -1)
+        body = QRectF(self.rect()).adjusted(15.5, 1.5, -2.5, -3.5)
         self.outline = QPainterPath()
         self.outline.addRoundedRect(body, 8, 8)
-        self.grip = QRectF(1, 7, 22, 24)
+        # Keep the projecting grip and its shadow inside the collapsed widget.
+        self.grip = QRectF(1.5, 5.5, 22, min(24, body.height() - 8))
         tab = QPainterPath()
         tab.addRoundedRect(self.grip, 6, 6)
         self.outline = self.outline.united(tab)
@@ -299,11 +308,14 @@ class Palette(QWidget):
     def paintEvent(self, event):
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.Antialiasing)
-            painter.fillPath(self.outline, QColor(self.theme.panel))
-            # A fine keyline follows the canvas contrast even with a custom background.
-            edge = QColor(self.parentWidget().canvas.ink)
-            edge.setAlphaF(0.55)
-            painter.strokePath(self.outline, QPen(edge, 1.5))
+            # Tint the window surface toward the rail without tinting native buttons.
+            panel = QColor(self.theme.panel)
+            window = QColor(getattr(self.theme, "window", self.theme.panel))
+            fill = QColor(*(round((3 * a + b) / 4) for a, b in
+                            zip(window.getRgb()[:3], panel.getRgb()[:3])))
+            painter.fillPath(self.outline.translated(0, 1.5), QColor(0, 0, 0, 36))
+            painter.fillPath(self.outline, fill)
+            painter.strokePath(self.outline, QPen(QColor(self.theme.muted), 1))
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(self.theme.muted))
             for x in (6, 11):
@@ -325,11 +337,27 @@ class Palette(QWidget):
     def mouseReleaseEvent(self, event):
         self.offset = None
 
+    def _frame_margins(self, expanded):
+        # A nested grid keeps the last button's transparent bottom inset.
+        # A direct layout child (the collapsed header) already excludes it.
+        option = QStyleOptionButton()
+        self.toggle.initStyleOption(option)
+        option.rect.setSize(self.toggle.sizeHint())
+        bezel = self.toggle.style().subElementRect(QStyle.SE_PushButtonLayoutItem, option, self.toggle)
+        self.grid.setVerticalSpacing(ControlSpacing().grid_row(bezel.top()))
+        bottom = max(0, option.rect.bottom() - bezel.bottom()) if bezel.isValid() else 0
+        # Asymmetric native insets include room for the button's drop shadow.
+        shadow = max(0, (bottom - bezel.top()) // 2)
+        pad = self.padding
+        lower = pad + 2 + shadow - (bottom if expanded else 0)
+        self.layout().setContentsMargins(14 + pad, pad, pad + 1, max(0, lower))
+
     def place(self, position):
         self.position = position
         x, y, expanded = position
         self.body.setVisible(expanded)
         self.toggle.setText("Tools  -" if expanded else "Tools  +")
+        self._frame_margins(expanded)
         self.layout().activate()
         self.adjustSize()
         self.move(max(0, min(x, self.parentWidget().width()-self.width())),
@@ -386,17 +414,23 @@ class RowLabel(QStyledItemDelegate):
             option.text = option.text.replace("  ·  ", " ")
             if index.model().hasChildren(index):
                 arrow = QStyle.SP_ArrowDown if tree.isExpanded(index) else QStyle.SP_ArrowRight
-                icon = tree.style().standardIcon(arrow)
-                if not option.icon.isNull():
-                    # Material groups retain their swatch beside the disclosure arrow.
-                    pixmap = QPixmap(22, 10)
-                    pixmap.fill(Qt.transparent)
-                    with QPainter(pixmap) as painter:
-                        icon.paint(painter, 0, 0, 10, 10)
+                # Tint native arrows for the actual row background, including
+                # selection. Draw the material swatch after tinting.
+                size = QSize(10 if option.icon.isNull() else 22, 10)
+                scale = tree.devicePixelRatioF()
+                pixmap = QPixmap(size * scale)
+                pixmap.setDevicePixelRatio(scale)
+                pixmap.fill(Qt.transparent)
+                with QPainter(pixmap) as painter:
+                    tree.style().standardIcon(arrow).paint(painter, 0, 0, 10, 10)
+                    role = QPalette.HighlightedText if option.state & QStyle.State_Selected else QPalette.Text
+                    painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
+                    painter.fillRect(0, 0, 10, 10, option.palette.color(role))
+                    painter.setCompositionMode(QPainter.CompositionMode_SourceOver)
+                    if not option.icon.isNull():
                         option.icon.paint(painter, 12, 0, 10, 10)
-                    icon = QIcon(pixmap)
-                    option.decorationSize = pixmap.size()
-                option.icon = icon
+                option.icon = QIcon(pixmap)
+                option.decorationSize = size
                 option.features |= option.ViewItemFeature.HasDecoration
 
 
@@ -435,16 +469,20 @@ class OutlineTree(QTreeWidget):
         self.setTextElideMode(Qt.ElideMiddle if compact else Qt.ElideRight)
 
 
-class CheckTree(QWidget):
+class CheckTree(DesktopGroup):
     def __init__(self, parent, spec):
         super().__init__(parent)
         layout = QVBoxLayout(self)
+        space = ControlSpacing()
+        layout.setContentsMargins(*([space.margin] * 4))
+        layout.setSpacing(space.header)
         self.normal_margins = layout.contentsMargins()
-        self.mode = QComboBox()
+        self.mode = DesktopComboBox()
         self.mode.setObjectName(spec.name + ".group")
         self.mode.addItems(spec.modes)
         self.mode.activated.connect(lambda index: self.spec.on_mode(index))
         modes = QHBoxLayout()
+        modes.setSpacing(space.button_gap)
         layout.addLayout(modes)
         modes.addWidget(self.mode, 1)
         extra = button(spec.name, spec.extra.label, lambda: self.spec.extra.invoke())
@@ -455,6 +493,8 @@ class CheckTree(QWidget):
         self.tree = OutlineTree()
         self.tree.setObjectName(spec.name + ".tree")
         self.tree.setItemDelegateForColumn(0, RowLabel(self.tree))
+        self.checks = CheckColumn(self.tree)
+        self.tree.setItemDelegateForColumn(1, self.checks)
         self.tree.setHeaderLabels(spec.headings)
         self.tree.setStyleSheet("QTreeWidget::item {padding: 4px 0;}")
         header = self.tree.header()
@@ -494,9 +534,52 @@ class CheckTree(QWidget):
         self.grouping = None
         self.displayed = None
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        # The mount obtains its layout parent after attachment.
+        host = self.parentWidget()
+        if host is not None:
+            self.watch_commands(host.parentWidget())
+
+    def apply_appearance(self, appearance):
+        super().apply_appearance(appearance)
+        t = appearance.palette
+        self.mode.theme = self.checks.theme = t
+        base, alternate = panel_colors(appearance)
+        palette = self.palette()
+        for role, color in (
+            (QPalette.Window, base), (QPalette.WindowText, t.text),
+            (QPalette.Base, base), (QPalette.AlternateBase, alternate),
+            (QPalette.Text, t.text), (QPalette.ButtonText, t.text),
+            (QPalette.Highlight, t.accent), (QPalette.HighlightedText, t.on_accent),
+        ):
+            palette.setColor(role, QColor(color))
+        for role in (QPalette.Text, QPalette.WindowText, QPalette.ButtonText):
+            palette.setColor(QPalette.Disabled, role, QColor(t.muted))
+        self.setPalette(palette)
+        self.setAutoFillBackground(True)
+        self.tree.setFont(self.font())
+        self.mode.setFont(self.font())
+        self.tree.header().setFont(self.font())
+        self.tree.setPalette(palette)
+        self.tree.setStyleSheet(
+            f"QTreeWidget {{border:1px solid {t.border};color:{t.text};"
+            f"background:{base};alternate-background-color:{alternate};"
+            f"selection-background-color:{t.accent};selection-color:{t.on_accent};}}"
+            f"QTreeWidget:disabled, QHeaderView::section:disabled {{color:{t.muted};}}"
+            f"QTreeWidget::item {{padding:{ControlSpacing(appearance.zoom).gap}px 0;}}"
+            f"QHeaderView::section {{background:{alternate};color:{t.text};"
+            f"border:0;border-bottom:1px solid {t.border};padding:3px;}}"
+        )
+        self.tree.header().setPalette(palette)
+        self._compact(self.width())
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        compact = event.size().width() < max(240, 13 * self.fontMetrics().height())
+        self._compact(event.size().width())
+
+    def _compact(self, width):
+        compact = width < max(240, 13 * self.fontMetrics().height())
         if self.tree.compact == compact:
             return
         if compact:

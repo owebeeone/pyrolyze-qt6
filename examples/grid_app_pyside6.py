@@ -161,7 +161,6 @@ def grid_app_pyside6() -> None:
                     Qt.CQLabel(
                         "PySide6 · PyRolyze state-driven example",
                         objectName="app:subtitle",
-                        styleSheet="color: #555;",
                     )
                 header(cols, set_cols, rows, set_rows, use_grid, set_use_grid)
                 with Qt.CQScrollArea(objectName="grid:scroll", widgetResizable=True):

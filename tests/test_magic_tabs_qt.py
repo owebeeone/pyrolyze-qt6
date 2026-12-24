@@ -14,7 +14,7 @@ import pytest
     "splitter", "crowded", "chooser-location", "strip_motion", "close_cursor",
     "round_trip", "replace_workbench", "no_outlet", "replace_float", "double_click_dock",
     "native_selection", "pointer_selection", "cancel_pointer", "reapply_selection",
-    "native_drag", "cancel_drag", "edge_split", "tab_chooser", "responsive", "shutdown_docked", "shutdown_floating",
+    "native_drag", "overlay_join", "cancel_drag", "edge_split", "tab_chooser", "responsive", "shutdown_docked", "shutdown_floating",
 ])
 def test_inspector_tab_lifetime_across_qt_hosts(case: str) -> None:
     result = subprocess.run(
@@ -324,6 +324,48 @@ try:
     flush()
     grip = window.findChild(QWidget, "magic-tabs-splitter")
     assert grip is not None and grip.isVisible()
+    from types import SimpleNamespace
+    from pyrolyze_qt6.extensions.controls import DesktopGroup
+
+    def colors(splitter):
+        image = splitter.grab().toImage()
+        return (image.pixelColor(1, 1).name(),
+                image.pixelColor(image.width() // 2, image.height() // 2).name(),
+                image.pixelColor(image.width() - 2, image.height() - 2).name())
+
+    def hover(splitter, point):
+        handle = window.windowHandle()
+        QTest.mouseMove(handle, handle.mapFromGlobal(splitter.mapToGlobal(point)))
+        flush()
+
+    def check_feedback(splitter):
+        size = splitter.size()
+        hover(splitter, QPoint(-20, -20) + splitter.rect().center())
+        cursor = Qt.SplitHCursor if size.width() < size.height() else Qt.SplitVCursor
+        for scheme, base, ink, muted, accent in [
+            ('light', '#f5f6f8', '#2b2e33', '#566174', '#4f7fe0'),
+            ('light', '#fdf6e3', '#586e75', '#586e75', '#268bd2'),
+            ('dark', '#2c2f34', '#d6d8dd', '#adb5c3', '#6f9bff'),
+            ('dark', '#151a22', '#dde3ee', '#8b96aa', '#e2b04a'),
+        ]:
+            theme = SimpleNamespace(scheme=scheme, window=base, text=ink, muted=muted,
+                                    accent=accent, on_accent='#111827')
+            DesktopGroup.sync(window, SimpleNamespace(palette=theme))
+            flush()
+            rest = colors(splitter)
+            assert rest[0] == rest[2] != rest[1]
+            if scheme == "light":
+                from PySide6.QtGui import QColor
+                assert QColor(muted).lightness() < QColor(rest[0]).lightness() < 130
+            for point in (QPoint(0, 0), splitter.rect().center(), splitter.rect().bottomRight()):
+                hover(splitter, point)
+                assert window.childAt(splitter.mapTo(window, point)) == splitter
+                assert splitter.cursor().shape() == cursor
+                assert colors(splitter) == (accent, theme.on_accent, accent)
+            hover(splitter, splitter.rect().center() - QPoint(20, 20))
+            assert colors(splitter) == rest and splitter.size() == size
+
+    check_feedback(grip)
     origin = grip.mapToGlobal(grip.rect().center())
     old = pane("left").width()
     before = desk.snapshot
@@ -335,11 +377,29 @@ try:
                       none if kind == QEvent.Type.MouseButtonRelease else left, Qt.KeyboardModifier.NoModifier))
         flush()
     send(QEvent.Type.MouseButtonPress, 0)
+    assert colors(grip) == ('#dde3ee', '#151a22', '#dde3ee')
     send(QEvent.Type.MouseMove, 72)
     assert pane("left").width() == old + 72 and desk.snapshot is before
     send(QEvent.Type.MouseButtonRelease, 72)
     assert pane("left").width() == old + 72 and desk.snapshot.tabs == before.tabs
     assert desk.snapshot.revision == before.revision + 1
+    assert not grip.dragging
+    check_feedback(grip)
+    moved = open_inspector("lower")
+    assert isinstance(desk.split(moved, region="left", edge="below"), Applied)
+    flush()
+    grip = next(g for g in window.findChildren(QWidget, "magic-tabs-splitter") if g.width() > g.height())
+    check_feedback(grip)
+    origin = grip.mapToGlobal(grip.rect().center())
+    old = pane("left").height()
+    for kind, dy in [(QEvent.MouseButtonPress, 0), (QEvent.MouseMove, 26), (QEvent.MouseButtonRelease, 26)]:
+        p = origin + QPoint(0, dy)
+        app.sendEvent(grip, QMouseEvent(kind, QPointF(grip.mapFromGlobal(p)), QPointF(p),
+                      Qt.NoButton if kind == QEvent.MouseMove else Qt.LeftButton,
+                      Qt.NoButton if kind == QEvent.MouseButtonRelease else Qt.LeftButton, Qt.NoModifier))
+        flush()
+    assert pane("left").height() == old + 26 and not grip.dragging
+    check_feedback(grip)
 finally:
     root.close()
 ''',
@@ -729,6 +789,50 @@ try:
     assert edit(pane("left").currentWidget()).text() == "Edits: 1"
     assert pane("left").currentWidget().findChild(QLabel, "inspector-context").text() == "edited"
     assert events.count(("bind", inspector)) == 1 and ("release", inspector) not in events
+finally:
+    root.close()
+''',
+    "overlay_join": '''
+show()
+try:
+    window.resize(720, 360)
+    resident = open_inspector("resident")
+    incoming = open_inspector("incoming", "right")
+    flush()
+    target = pane("left")
+    drawer = QWidget(window)
+    drawer.setAutoFillBackground(True)
+    drawer.setGeometry(0, 0, 130, window.height())
+    drawer.show()
+    drawer.raise_()
+    flush()
+    handle = window.windowHandle()
+    source = handle.mapFromGlobal(tab_point("right", 0))
+    center = handle.mapFromGlobal(target.mapToGlobal(target.rect().center()))
+    marker = drop_marker()
+
+    def hover():
+        QTest.mousePress(handle, Qt.LeftButton, pos=source)
+        QTest.mouseMove(handle, center)
+        flush()
+        assert marker.isVisible() and marker.drop.incoming is not None
+        assert not marker.visibleRegion().contains(QPoint(5, 50))
+
+    # A drawer moving over a pending destination must invalidate the drop.
+    hover()
+    drawer.resize(target.width(), window.height())
+    flush()
+    QTest.mouseRelease(handle, Qt.LeftButton, pos=center)
+    flush()
+    assert order("right") == (incoming,) and not marker.isVisible()
+
+    # Paint of the exposed outline suffices if the target itself is visible.
+    drawer.resize(130, window.height())
+    flush()
+    hover()
+    QTest.mouseRelease(handle, Qt.LeftButton, pos=center)
+    flush()
+    assert order("left") == (resident, incoming) and not marker.isVisible()
 finally:
     root.close()
 ''',

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import subprocess
 import sys
 import textwrap
@@ -531,7 +532,8 @@ from types import SimpleNamespace
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QPushButton, QWidget, QWidgetItem
+from pyrolyze_qt6.extensions.controls import DesktopButton
 from pyrolyze_qt6.extensions.desktop import _theme_window
 from pyrolyze_qt6.extensions.inspection import Action, ImageView, Outline, Row, SurfaceBinding
 
@@ -548,10 +550,38 @@ binding.update(outline)
 binding.attach(host)
 host.show()
 app.processEvents()
+assert isinstance(host.findChild(QPushButton, 'inspect.extra'), DesktopButton)
+assert binding.widget.layout().itemAt(0).layout().spacing() == 4
 item = binding.widget.rows[1]
+from pyrolyze_qt6.extensions.controls import DesktopGroup
+for scale, base, panel, ink in [(10, '#fafafa', '#dadada', '#121212'), (14, '#151a22', '#1c232e', '#dde3ee')]:
+    colors = SimpleNamespace(window=base, panel=panel, text=ink, muted='#707070', scheme='dark' if scale == 14 else 'light',
+                             accent='#e2b04a', on_accent='#1a1405', border=panel)
+    DesktopGroup.sync(host, SimpleNamespace(palette=colors, zoom=1, font_scale=scale))
+    app.processEvents()
+    tree = binding.widget.tree
+    assert tree.palette().color(QPalette.Base).name() == base
+    assert tree.palette().color(QPalette.AlternateBase).name() == panel
+    assert tree.palette().color(QPalette.Highlight).name() == colors.accent
+    assert tree.palette().color(QPalette.Disabled, QPalette.Text).name() == colors.muted
+    assert tree.font().pixelSize() == binding.widget.mode.font().pixelSize() == round(1.3 * scale)
+    assert tree.header().palette().color(QPalette.WindowText).name() == ink
+DesktopGroup.sync(host, SimpleNamespace(theme='gyldan', palette=colors, zoom=1, font_scale=10))
+app.processEvents()
+assert binding.widget.palette().color(QPalette.Window).name() == '#323232'
+assert tree.palette().color(QPalette.Base).name() == '#323232'
+assert tree.palette().color(QPalette.AlternateBase).name() == '#3a3a3a'
+assert tree.palette().color(QPalette.Highlight).name() == colors.accent
 assert item.checkState(1) == Qt.PartiallyChecked
 binding.update(replace(outline, rows=(replace(row, checked=True),)))
 assert item.checkState(1) == Qt.Checked and not actions
+def has_accent(widget):
+    image = widget.grab().toImage()
+    return any(image.pixelColor(x, y).name() == colors.accent
+               for x in range(image.width()) for y in range(image.height()))
+assert has_accent(tree.viewport())
+if app.platformName() == 'cocoa':
+    assert has_accent(binding.widget.mode)
 item.setCheckState(1, Qt.Unchecked)
 assert actions == [('group', False)]
 binding.detach(host)
@@ -584,15 +614,48 @@ binding.widget.canvas.grab()
 assert binding.widget.canvas.image.pixelColor(0, 0).name() == '#ff0000'
 palette = binding.widget.palette_widget
 controls = list(binding.widget.buttons.values())
+assert palette.layout().spacing() == 5
+assert palette.grid.horizontalSpacing() == 4
+assert palette.grid.verticalSpacing() >= 4
 for colors, scheme in ((theme, Qt.ColorScheme.Light), (dark, Qt.ColorScheme.Dark)):
     if app.platformName() == 'cocoa':
         app.styleHints().setColorScheme(scheme)
     _theme_window(host, colors)
-    binding.update(replace(spec, theme=colors))
-    app.processEvents()
+    for expanded in (False, True):
+        binding.update(replace(spec, theme=colors, position=(0, 0, expanded)))
+        app.processEvents()
+        frame = palette.outline.boundingRect()
+        assert frame.top() >= 1 and frame.bottom() + 2 <= palette.height()
+        assert frame.left() >= 1 and frame.right() + 1 <= palette.width()
+        # Compare the layout bezels, excluding the native transparent margins.
+        header = QWidgetItem(palette.toggle).geometry()
+        assert header.top() - frame.top() - 0.5 == 5
+        assert header.left() - frame.left() - 14.5 == 5
+        assert frame.right() - header.right() - 1.5 == 5
+        last = QWidgetItem(controls[-1]).geometry().translated(palette.body.pos()) if expanded else header
+        lower = frame.bottom() - 0.5 - (last.bottom() + 1)
+        if expanded:
+            first, second, third = [QWidgetItem(c).geometry() for c in controls[:3]]
+            assert second.left() - first.right() - 1 == 4
+            assert third.top() - first.bottom() - 1 == max(2, first.top()) + 2
+            assert palette.body.y() - header.bottom() - 1 == 5
+            assert lower == collapsed_lower
+        else:
+            collapsed_lower = lower
+            assert lower >= 5
+        # Sample the lower grip edge where the collapsed outline used to clip.
+        image = palette.grab().toImage()
+        scale = image.devicePixelRatio()
+        x = round(9 * scale)
+        y = int(palette.grip.bottom() * scale)
+        assert image.pixelColor(x, y).name() == colors.muted
+        assert palette.mask().contains(palette.grip.center().toPoint())
+        QTest.mouseClick(palette.toggle, Qt.LeftButton)
+        assert actions.pop() == (0, 0, not expanded)
     assert host.palette().color(QPalette.Window).name() == colors.canvas
     assert host.palette().color(QPalette.WindowText).name() == colors.text
     for control in [palette.toggle, *controls]:
+        assert isinstance(control, DesktopButton)
         natural = QPushButton(control.text()).sizeHint()
         assert control.sizeHint() == natural, control.text()
         assert control.height() >= natural.height()
@@ -601,12 +664,252 @@ for colors, scheme in ((theme, Qt.ColorScheme.Light), (dark, Qt.ColorScheme.Dark
         center = control.rect().center()
         assert palette.childAt(control.mapTo(palette, center)) == control
         assert control.hitButton(center)
-    for upper, lower in zip(controls, controls[2:]):
-        assert upper.geometry().bottom() < lower.y()
+        # Native button rectangles can overlap in their transparent margins.
+        # Every clickable row must still belong to this button.
+        point = control.rect().center()
+        for y in range(control.height()):
+            point.setY(y)
+            if control.hitButton(point):
+                assert palette.childAt(control.mapTo(palette, point)) == control, control.text()
 QTest.mouseClick(binding.widget.buttons['Redo'], Qt.LeftButton)
 assert 'test' not in actions
 QTest.mouseClick(binding.widget.buttons['Open'], Qt.LeftButton)
 binding.detach(host)
 assert actions[-2:] == ['test', 'closed']
+host.close()
+"""
+
+
+def test_panel_and_studio_preserve_native_controls():
+    studio = Path(__file__).resolve().parents[1] / "examples" / "studio"
+    _run("transactional", f"import sys\nsys.path.insert(0, {str(studio)!r})\n" + _NATIVE_CONTROLS,
+         platform="cocoa" if sys.platform == "darwin" else "offscreen")
+
+
+_NATIVE_CONTROLS = """
+from types import SimpleNamespace
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton, QWidget
+from pyrolyze.desktop import PanelItem
+from pyrolyze_qt6.extensions import desktop
+from pyrolyze_qt6.extensions.controls import DesktopButton, DesktopLabel
+import run_studio
+import studio_theme
+
+app = QApplication([])
+host = QWidget()
+host.setAttribute(Qt.WA_DontShowOnScreen)
+surface = desktop.Surface(host, SimpleNamespace(kind='page', shell=None, accessible=lambda item: item.label))
+surface.t = SimpleNamespace(text='#222222', muted='#555555', window='#ffffff', panel='#eeeeee', accent='#225588')
+surface.bg = surface.t.window
+for kind in ('button', 'check', 'input'):
+    item = PanelItem(kind, kind, 'Apply', value='value' if kind == 'input' else True)
+    for height in (22, 48):
+        surface.put(item, (0, 0, 200, height), 12)
+    control = surface.controls[kind]
+    assert not control.styleSheet(), kind
+    assert control.font().pixelSize() == 12
+surface.put(PanelItem('file', 'heading', 'SpacerStack.3mf'), (0, 48, 220, 32), 16)
+surface.put(PanelItem('path', 'hint', 'A long path to a model file'), (0, 80, 96, 80), 12)
+assert isinstance(surface.controls['button'], DesktopButton)
+assert isinstance(surface.controls['file'], DesktopLabel)
+assert surface.controls['file'].font().bold()
+assert surface.controls['path'].wordWrap()
+assert surface.controls['check'].isChecked()
+assert surface.controls['input'].text() == 'value'
+
+class MenuProbe(desktop.QMenu):
+    def exec(self, point):
+        assert not self.styleSheet()
+        assert [action.isEnabled() for action in self.actions()] == [True, False]
+        return self.actions()[0]
+
+desktop.QMenu = MenuProbe
+surface.controls['menu'] = surface.controls['button']
+chosen = []
+surface.menu([PanelItem('open', 'button', 'Open', lambda: chosen.append('open')),
+              PanelItem('reset', 'button', 'Reset', enabled=False)])
+assert chosen == ['open']
+
+root = run_studio.build_app_root()
+try:
+    window = root.widget
+    window.setAttribute(Qt.WA_DontShowOnScreen)
+    window.setStyleSheet(studio_theme.VS_CODE_STUDIO_STYLESHEET)
+    root.host.show()
+    dialog = QMessageBox(window)
+    dialog.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
+    tab = window.findChild(QPushButton, 'studio:editor:tab:1')
+    for scheme in (Qt.ColorScheme.Light, Qt.ColorScheme.Dark):
+        if app.platformName() == 'cocoa':
+            app.styleHints().setColorScheme(scheme)
+        app.processEvents()
+        for button in (tab, dialog.button(QMessageBox.Ok)):
+            native = QPushButton(button.text())
+            native.setFont(button.font())
+            assert button.sizeHint() == native.sizeHint()
+        assert tab.height() >= tab.sizeHint().height()
+finally:
+    root.close()
+"""
+
+
+def test_settings_choices_keep_visible_edges_and_wrap_narrow_rows():
+    _run("transactional", _CHOICES, platform="cocoa" if sys.platform == "darwin" else "offscreen")
+
+
+_CHOICES = """
+from types import SimpleNamespace
+from PIL import Image
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QApplication, QWidget
+from pyrolyze.desktop import PanelItem
+from pyrolyze_qt6.extensions.controls import DesktopButton
+from pyrolyze_qt6.extensions.desktop import Surface
+
+app = QApplication([])
+host = QWidget()
+host.setAttribute(Qt.WA_DontShowOnScreen)
+host.show()
+items = [PanelItem(name, 'choice', name, value=name == 'System', row=row)
+         for row, names in [('auto', ('System', 'Off')), ('speeds', ('Fast', 'Medium', 'Slow'))]
+         for name in names]
+swatch = Image.new('RGB', (18, 16), '#4488ff')
+items.extend([PanelItem('selected', 'card', 'Light', image=swatch, value=True),
+              PanelItem('other', 'card', 'Dark', image=swatch)])
+appearance = SimpleNamespace(zoom=1, font_scale=10)
+def contrast(first, second):
+    def luminance(color):
+        def linear(channel):
+            return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+        return sum(linear(c) * w for c, w in zip(color.getRgbF(), (0.2126, 0.7152, 0.0722)))
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
+
+shell = SimpleNamespace(appearance=appearance, views={}, revision=0, image_version=0)
+panel = Surface(host, SimpleNamespace(kind='page', shell=shell, accessible=lambda i: i.label,
+                                      items=lambda: items))
+for scheme, text, bg, muted in [('light', '#2b2e33', '#f5f6f8', '#566174'),
+                                ('dark', '#d6d8dd', '#2c2f34', '#adb5c3')]:
+    appearance.palette = SimpleNamespace(scheme=scheme, text=text, window=bg, panel=bg,
+                                         muted=muted, border=muted, accent='#6f9bff', on_accent='#111827')
+    for width in (132, 290):
+        host.resize(width, 450)
+        panel.refresh()
+        app.processEvents()
+        controls = list(panel.controls.values())
+        assert all(isinstance(c, DesktopButton) for c in controls)
+        for i, control in enumerate(controls):
+            assert all(not control.geometry().intersects(other.geometry()) for other in controls[:i])
+            assert panel.body.rect().contains(control.geometry())
+        selected, other = controls[:2]
+        assert (selected.y() == other.y()) == (width == 290)
+        if width == 290:
+            assert other.x() - selected.geometry().right() - 1 == 4
+        assert controls[2].y() - other.geometry().bottom() - 1 == 6
+        assert controls[-1].y() - controls[-2].geometry().bottom() - 1 == 6
+        assert all(not c.icon().isNull() for c in controls[-2:])
+        edges = set()
+        for control in controls:
+            assert control.width() >= control.fontMetrics().horizontalAdvance(control.text()) + 10
+            image = control.grab().toImage()
+            y = image.height() // 2
+            edge = image.pixelColor(0, y)
+            face = image.pixelColor(round(2 * image.devicePixelRatio()), y)
+            if control.isChecked():
+                assert face.name() == (appearance.palette.accent if scheme == "dark" else text)
+            else:
+                edges.add(edge.name())
+                assert contrast(edge, QColor(bg)) >= 3
+                assert contrast(edge, face) >= 3
+                assert contrast(face, QColor("#ffffff" if scheme == "dark" else text)) >= 4.5
+        assert len(edges) == 1
+for theme, expected in [('gyldan', '#323232'), ('dark', bg)]:
+    shell.appearance = SimpleNamespace(theme=theme, palette=appearance.palette, zoom=1, font_scale=10)
+    panel.refresh()
+    app.processEvents()
+    viewport = panel.scroll.viewport()
+    assert viewport.grab().toImage().pixelColor(2, 2).name() == expected
+shell.appearance = appearance
+calls = []
+shell.views[id(host)] = panel
+panel.mount.invoke = lambda item: calls.append(item.id)
+for key in ('Off', 'other'):
+    panel.items[key] = PanelItem(key, panel.items[key].kind, key, lambda: None)
+    panel.controls[key].click()
+assert calls == ['Off', 'other']
+
+from pyrolyze_qt6.extensions.controls import DesktopLabel
+from PySide6.QtWidgets import QWidgetItem
+shell.rail_width = lambda: 200
+host.resize(200, 480)
+overlay = QWidget(host)
+overlay.resize(host.size())
+overlay.show()
+title = "Parts / " + "Long title " * 5 + " · 5"
+items[:] = [PanelItem('title', 'heading', 'Windows'), PanelItem('show', 'button', 'Models'),
+            PanelItem('current', 'choice', title, value=True)]
+drawer = Surface(overlay, SimpleNamespace(kind='rail', shell=shell, accessible=lambda i: i.label,
+                                       items=lambda: items))
+drawer.refresh()
+app.processEvents()
+heading, command, current = drawer.controls.values()
+assert isinstance(heading, DesktopLabel)
+assert drawer.bg != appearance.palette.panel
+assert current.isChecked() and current.text().endswith('5')
+assert current.toolTip().endswith(title) and current.accessibleName() == title
+assert not command.styleSheet() and not current.styleSheet()
+assert current.font() == command.font()
+def button_fill(control):
+    image = control.grab().toImage()
+    return image.pixelColor(image.width() - round(6 * image.devicePixelRatio()), image.height() // 2)
+assert button_fill(current).name() == appearance.palette.accent
+current.setDown(True)
+assert button_fill(current).name() != appearance.palette.accent
+current.setDown(False)
+current.setEnabled(False)
+assert button_fill(current).name() != appearance.palette.accent
+current.setEnabled(True)
+before = drawer.bg
+gyldan = SimpleNamespace(scheme='dark', window='#151a22', panel='#1c232e', text='#dde3ee',
+                         accent='#e2b04a', on_accent='#1a1405', muted='#8b96aa',
+                         selection='#243347', link='#89b6ff', border='#262f3d')
+shell.appearance = SimpleNamespace(theme='gyldan', palette=gyldan, zoom=1, font_scale=10)
+drawer.refresh()
+app.processEvents()
+assert drawer.bg == "#282828" and drawer.bg != before
+assert drawer.scroll.viewport().grab().toImage().pixelColor(1, 1).name() == drawer.bg
+assert button_fill(current).name() == gyldan.accent
+if app.platformName() == 'cocoa':
+    app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    app.processEvents()
+    panel.refresh()
+    drawer.refresh()
+    app.processEvents()
+    assert button_fill(panel.controls['show']) == button_fill(command)
+
+assert QWidgetItem(current).geometry().top() - QWidgetItem(command).geometry().bottom() - 1 == 6
+for height, scrolling in [(480, False), (54, True), (480, False)]:
+    overlay.resize(200, height)
+    drawer.refresh()
+    app.processEvents()
+    bar = drawer.scroll.verticalScrollBar()
+    assert bar.isVisible() == scrolling
+    assert drawer.body.width() == drawer.scroll.viewport().width()
+    assert command.x() == drawer.body.width() - command.geometry().right() - 1
+    assert drawer.handle.x() == drawer.scroll.width()
+    if scrolling:
+        image = host.grab(overlay.geometry()).toImage()
+        x = round((drawer.scroll.viewport().width() + 1) * image.devicePixelRatio())
+        assert image.pixelColor(x, image.height() // 2).name() == drawer.bg
+        bar.setValue(bar.maximum())
+        assert current.mapTo(drawer.scroll.viewport(), current.rect().center()).y() < height
+for control in (current, command):
+    for y in range(control.height()):
+        point = control.rect().center()
+        point.setY(y)
+        if control.hitButton(point):
+            assert drawer.body.childAt(control.mapTo(drawer.body, point)) == control
 host.close()
 """

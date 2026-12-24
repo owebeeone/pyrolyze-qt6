@@ -3,6 +3,7 @@
 # fmt: on
 from dataclasses import dataclass
 from functools import partial
+from itertools import groupby
 from PIL.ImageQt import ImageQt
 from pyrolyze.api import use_grip
 from pyrolyze.api import (
@@ -18,16 +19,17 @@ from pyrolyze.api import (
 from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
+from pyrolyze_qt6.extensions._control_colors import DesktopCheckBox
 from pyrolyze_qt6.extensions._tab_drag import TabDrag, tab_id_at
+from pyrolyze_qt6.extensions.controls import ControlSpacing, DesktopButton, DesktopGroup, DesktopLabel, drawer_fill, panel_colors, text_size
 from pyrolyze_qt6.extensions.magic_tabs import _TabContents, _Pane
 from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from pyrolyze_qt6.motion import reduced_motion as reduced_motion
 from pyrolyze_qt6.native_host import mount_root as mount_root
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPalette, QPixmap
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QLabel,
     QLineEdit,
     QMenu,
@@ -37,6 +39,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QTabWidget,
     QWidget,
+    QWidgetItem,
 )
 
 from pyrolyze.desktop import PanelSurface
@@ -246,7 +249,7 @@ def _title_drag_space(widget):
 def _TitleButton(host):
     appearance = use_grip(host.appearance_ref())
     t = appearance.palette
-    size = max(10, round(1.3 * appearance.font_scale * appearance.zoom))
+    size = text_size(appearance)
     style = (
         f"QPushButton {{background:{t.canvas}; color:{t.text}; border:1px solid transparent;"
         f"font-size:{size}px; font-weight:600; padding:2px 10px; border-radius:4px;}}"
@@ -438,6 +441,7 @@ class Caption(_Header):
             apply_caption(int(w.window().winId()), dark=self.t.scheme == "dark",
                           canvas=self.t.canvas, text=self.t.text)
         _theme_window(w.window(), self.t)
+        DesktopGroup.sync(w.window(), self.shell.appearance)
         w.setFixedHeight(self.layout_header())
 
 
@@ -484,7 +488,12 @@ class Surface(_Header, PanelSurface):
             w.setFixedHeight(round(64 * self.a.zoom))
         if self.kind == "bar" or self.floating is not None:
             _theme_window(w.window(), self.t)
+            DesktopGroup.sync(w.window(), self.a)
         if self.kind == "rail":
+            self.bg = drawer_fill(self.a)
+            # The scrollbar lies outside the viewport. Fill the entire
+            # overlay behind its translucent track and thumb.
+            _surface_colors(w, self.bg, self.t.text)
             w.setFixedWidth(width)
             self.handle.setGeometry(width - 7, 0, 7, w.height())
             self.handle.setStyleSheet(f"background:{self.t.accent};border:none")
@@ -501,7 +510,16 @@ class Surface(_Header, PanelSurface):
         if self.kind == "bar":
             self.scroll.viewport().setAutoFillBackground(False)
         else:
-            _surface_colors(self.scroll.viewport(), self.bg, self.t.text)
+            fill = self.bg if self.kind == "rail" else panel_colors(self.a)[0]
+            viewport = self.scroll.viewport()
+            _surface_colors(viewport, fill, self.t.text)
+            if self.kind == "page":
+                # Reparenting a docked page can reset its palette on polish.
+                # Bind the fill to this viewport alone, never its controls.
+                viewport.setObjectName("desktopPanelViewport")
+                sheet = f"QWidget#desktopPanelViewport {{background:{fill};}}"
+                if viewport.styleSheet() != sheet:
+                    viewport.setStyleSheet(sheet)
         thumb = "255,255,255" if self.t.scheme == "dark" else "0,0,0"
         self.scroll.verticalScrollBar().setStyleSheet(
             "QScrollBar:vertical {background:transparent; width:13px; margin:0; border:none;}"
@@ -516,30 +534,21 @@ class Surface(_Header, PanelSurface):
         self.body.setAutoFillBackground(False)
 
     def put(self, item, box, size):
+        if self.shell is not None:
+            size = text_size(self.a, item.kind)
         key = item.id
-        t = self.t
         if key not in self.controls:
-            if item.kind in ("label", "hint", "heading", "number"):
-                control = QLabel(self.body)
-                control.setTextFormat(Qt.PlainText)
-                control.setWordWrap(item.kind == "hint")
+            if item.kind in DesktopLabel.kinds:
+                control = DesktopLabel(self.body)
             elif item.kind == "input":
                 control = QLineEdit(self.body)
                 control.textEdited.connect(lambda text: self.invoke(key, text))
-            else:
-                control = (QCheckBox if item.kind == "check" else QPushButton)(
-                    self.body
-                )
+            elif item.kind == "check":
+                control = DesktopCheckBox(self.body)
                 control.clicked.connect(lambda checked=False: self.invoke(key))
-                if isinstance(control, QPushButton):
-                    from PySide6.QtGui import QShortcut
-
-                    accept = QShortcut(Qt.Key_Return, control)
-                    accept.setContext(Qt.WidgetShortcut)
-                    accept.activated.connect(control.click)
                 control.setCursor(Qt.PointingHandCursor)
-                if item.kind in ("choice", "card"):
-                    control.setCheckable(True)
+            else:
+                control = DesktopButton(item.label, partial(self.invoke, key), self.body)
             self.controls[key] = control
             control.setObjectName("desktop." + key)
             control.show()
@@ -547,46 +556,81 @@ class Surface(_Header, PanelSurface):
         c.setGeometry(*box)
         c.setEnabled(item.enabled)
         c.setAccessibleName(self.accessible(item))
-        bg = self.bg
-        border = "transparent"
-        ink = t.text
-        if isinstance(c, QLineEdit):
-            c.setPlaceholderText(item.label)
-            if c.text() != item.value:
-                c.setText(item.value)
-            border = t.panel
+        if isinstance(c, DesktopLabel):
+            c.present(item, self.t, size)
+        elif isinstance(c, DesktopButton):
+            c.present(item, self.t, self.bg, size, navigation=self.kind == "rail")
         else:
-            c.setText(item.label)
-        if isinstance(c, QLabel):
-            if item.kind == "number":
-                c.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        elif not isinstance(c, QLineEdit) and c.isCheckable():
-            c.setChecked(bool(item.value))
-            border = t.accent if item.value else t.panel
-        else:
-            border = t.panel if self.kind != "rail" else t.window
-        if item.kind == "primary":
-            bg = t.accent
-            ink = t.on_accent
-        if item.kind == "card" and item.image is not None:
-            pix = QPixmap.fromImage(ImageQt(item.image))
-            c.setIcon(QIcon(pix))
-            c.setIconSize(pix.size())
-        line = 2 if item.kind in ("choice", "card") and item.value else 1
-        weight = 650 if item.kind == "heading" else 400
-        align = "text-align:left;" if item.kind == "card" else ""
-        c.setStyleSheet(
-            f"* {{color:{ink};background:{bg};font-size:{size}px;font-weight:{weight};"
-            f"border:{line}px solid {border};border-radius:6px;padding:3px;{align}}}"
-            f"QPushButton:hover {{border:2px solid {t.accent};}} *:focus {{border:2px dashed {t.text};}}"
-            f"QPushButton:pressed {{background:{t.panel};color:{t.text};}} *:disabled {{color:#868e99;}}"
-        )
+            font = c.font()
+            font.setPixelSize(size)
+            c.setFont(font)
+            if isinstance(c, QLineEdit):
+                c.setPlaceholderText(item.label)
+                if c.text() != item.value:
+                    c.setText(item.value)
+            else:
+                c.theme = self.t
+                c.setText(item.label)
+                c.setChecked(bool(item.value))
+
+    def _fit_rows(self, rows, width):
+        # Keep the plugin's row grouping and weights. QWidgetItem accounts for
+        # transparent native margins, just as it does in the Tools grid.
+        space = ControlSpacing(self.a.zoom)
+        total = max(1, width - 2 * space.margin)
+        y = space.margin
+        previous_buttons = False
+        for items in rows:
+            if items[0].kind == "heading" and y > space.margin:
+                y += space.margin
+            row = [self.controls[i.id] for i in items]
+            gaps = [
+                space.button_gap if isinstance(a, DesktopButton) and isinstance(b, DesktopButton)
+                else space.gap for a, b in zip(row, row[1:])
+            ]
+            available = total - sum(gaps)
+            weight = sum(i.weight for i in items)
+            widths = [max(1, round(available * i.weight / weight)) for i in items]
+            stack = len(row) > 1 and all(isinstance(c, DesktopButton) for c in row) and any(
+                c.fontMetrics().horizontalAdvance(c.text()) + 16 > w for c, w in zip(row, widths)
+            )
+            lanes = [[(c, total)] for c in row] if stack else [list(zip(row, widths))]
+            for lane in lanes:
+                buttons = any(isinstance(c, DesktopButton) for c, _ in lane)
+                if previous_buttons and buttons:
+                    y += space.button_clearance
+                previous_buttons = buttons
+                height = max(max(QWidgetItem(c).sizeHint().height(), c.heightForWidth(w))
+                             for c, w in lane)
+                x = space.margin
+                for index, (c, w) in enumerate(lane):
+                    if index:
+                        x += gaps[index - 1]
+                    QWidgetItem(c).setGeometry(QRect(x, y, w, height))
+                    x += w
+                y += height + space.padding
+        return y + space.margin
 
     def end(self, height):
-        self.body.resize(
-            max(1, self.widget.width() - 20),
-            height if self.kind != "bar" else self.widget.height(),
-        )
+        gutter = self.scroll.verticalScrollBar().sizeHint().width()
+        width = max(1, self.scroll.width() - gutter)
+        if self.kind == "bar":
+            height = self.widget.height()
+        else:
+            groups = groupby(self.items.values(), key=lambda i: self.controls[i.id].y())
+            rows = [list(group) for _, group in groups]
+            # The drawer already excludes the resize handle. Reserve space
+            # for the scrollbar only if the full-width content overflows.
+            if self.kind == "rail":
+                width = max(1, self.scroll.width())
+            height = self._fit_rows(rows, width)
+            if self.kind == "rail" and height > self.scroll.height():
+                width = max(1, width - gutter)
+                height = self._fit_rows(rows, width)
+            for control in self.controls.values():
+                if isinstance(control, DesktopButton):
+                    control.fit_label()
+        self.body.resize(width, height)
 
     def remove(self, c):
         c.hide()
@@ -606,10 +650,6 @@ class Surface(_Header, PanelSurface):
 
     def menu(self, items):
         menu = QMenu(self.widget)
-        t = self.t
-        menu.setStyleSheet(
-            f"QMenu {{background:{t.window};color:{t.text};padding:8px}} QMenu::item {{padding:7px 22px}} QMenu::item:selected {{background:{t.accent};color:{t.on_accent}}}"
-        )
         choices = {}
         for item in items:
             if item.kind == "heading":
@@ -722,6 +762,7 @@ class TitleMenu(PanelSurface):
             if handle.flags() != flags:
                 handle.setFlags(flags)
         height = max(32, handle.safeAreaMargins().top()) if unified and handle else 32
+        DesktopGroup.sync(window, self.shell.appearance)
         if self.last == (t, height, window):
             return
         self.last = (t, height, window)
@@ -780,6 +821,11 @@ def run(root, host, seconds):
             scheme = Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light
             if hints.colorScheme() != scheme:
                 hints.setColorScheme(scheme)
+                # A native scheme change can repolish even explicitly colored
+                # widgets after the plugin has already presented its new theme.
+                for surface in host.views.values():
+                    surface.last = None
+                    surface.window()._desktop_appearance = None
 
         sync_scheme()
         timer.timeout.connect(sync_scheme)
