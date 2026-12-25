@@ -1208,3 +1208,82 @@ toggle(left, 'pan')
 toggle(right, None)
 assert [a for a in actions if a[0] == 'select'] == [('select', (30, 40))]
 """
+
+
+def test_panel_close_and_copy_marks_stay_with_their_rows():
+    _run("transactional", _MARKS, platform="offscreen")
+
+
+_MARKS = """
+from dataclasses import dataclass
+from types import SimpleNamespace
+from unittest.mock import patch
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QWidget
+from pyrolyze.desktop import PanelItem
+from pyrolyze_qt6.extensions.desktop import Surface
+
+@dataclass(frozen=True)
+class Row(PanelItem):
+    close_action: object = None
+    copy_text: str = ''
+
+app = QApplication([])
+host = QWidget()
+host.setAttribute(Qt.WA_DontShowOnScreen)
+host.show()
+calls = []
+def rows(closable=True, name='first'):
+    return [Row('model', 'button', 'A long model name / default', lambda: calls.append(('show', name)),
+                close_action=(lambda: calls.append(('close', name))) if closable else None),
+            Row('path', 'hint', '/some/folder/model.py', copy_text='/some/folder/model.py'),
+            PanelItem('plain', 'hint', 'No copy')]
+items = rows()
+theme = SimpleNamespace(scheme='light', text='#2b2e33', window='#f5f6f8', panel='#f5f6f8',
+                        muted='#566174', border='#566174', accent='#6f9bff', on_accent='#111827')
+shell = SimpleNamespace(appearance=SimpleNamespace(zoom=1, font_scale=10, palette=theme),
+                        views={}, revision=0, image_version=0)
+panel = Surface(host, SimpleNamespace(kind='page', shell=shell, accessible=lambda i: i.label,
+                                      items=lambda: items, invoke=lambda i, *a: i.action(*a)))
+shell.views[id(host)] = panel
+def refresh():
+    shell.revision += 1
+    panel.refresh()
+    app.processEvents()
+
+for width in (110, 200, 420):
+    host.resize(width, 300)
+    refresh()
+    button, path = panel.controls['model'], panel.controls['path']
+    for owner, mark in ((button, button._close), (path, path._copy)):
+        assert mark.isVisible() and mark.parentWidget() is owner
+        assert owner.rect().contains(mark.geometry())
+    assert button.fontMetrics().horizontalAdvance(button.text()) <= button.width() - button._close.width()
+    button.grab(), path.grab()
+
+# Clicking the mark must not also press the button beneath it.
+QTest.mouseClick(button._close, Qt.LeftButton)
+assert calls == [('close', 'first')]
+QTest.mouseClick(button, Qt.LeftButton, pos=button.rect().center())
+assert calls[1:] == [('show', 'first')]
+
+# The mark follows the latest row, by mouse or keyboard.
+items = rows(name='second')
+refresh()
+QTest.keyClick(button._close, Qt.Key_Space)
+assert calls[2:] == [('close', 'second')]
+items = rows(closable=False)
+refresh()
+assert button._close.isHidden() and button.close_width() == 0
+button.grab()
+
+assert path.textInteractionFlags() & Qt.TextSelectableByMouse
+assert panel.controls['plain']._copy is None
+assert not panel.controls['plain'].textInteractionFlags() & Qt.TextSelectableByMouse
+with patch.object(QApplication, 'clipboard') as clipboard:
+    QTest.mouseClick(path._copy, Qt.LeftButton)
+clipboard().setText.assert_called_once_with('/some/folder/model.py')
+assert path._copy.done.isActive()
+path.grab()
+"""

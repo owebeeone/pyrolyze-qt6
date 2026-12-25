@@ -1,9 +1,9 @@
 """Shared Qt controls for desktop panels and inspection surfaces."""
 
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QShortcut
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QGraphicsDropShadowEffect, QLabel, QPushButton, QStyle, QStyleOptionButton, QWidget,
+    QAbstractButton, QApplication, QGraphicsDropShadowEffect, QLabel, QPushButton, QStyle, QStyleOptionButton, QWidget,
 )
 
 from ._control_colors import accent_fill, blend, command_face, dark_controls, paint_backing, paint_rounded_command
@@ -90,10 +90,119 @@ class ControlSpacing:
         return max(self.gap, native_inset) + self.button_clearance
 
 
+class _Mark(QAbstractButton):
+    """A small icon with its own action at the end of a button or label."""
+
+    role = QPalette.ButtonText
+
+    def __init__(self, action, parent):
+        super().__init__(parent)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.TabFocus)
+        self.clicked.connect(lambda checked=False: action())
+        accept = QShortcut(Qt.Key_Return, self)
+        accept.setContext(Qt.WidgetShortcut)
+        accept.activated.connect(self.click)
+
+    def paintEvent(self, event):
+        group = QPalette.Active if self.isEnabled() else QPalette.Disabled
+        ink = self.parentWidget().palette().color(group, self.role)
+        active = self.isEnabled() and (self.underMouse() or self.hasFocus())
+        size = min(self.width(), self.height(), self.parentWidget().fontMetrics().height()) - 1
+        box = QRectF(0, 0, size, size)
+        box.moveCenter(QRectF(self.rect()).center())
+        fill = QColor(ink)
+        fill.setAlphaF(.35 if self.isDown() else .18 if active else 0)
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setBrush(fill)
+            self.draw(painter, box, ink)
+
+
+class CloseMark(_Mark):
+    """A circled cross."""
+
+    def draw(self, painter, box, ink):
+        painter.setPen(QPen(ink, 1.6 if self.hasFocus() else 1))
+        painter.drawEllipse(box)
+        painter.setPen(QPen(ink, 1.5, Qt.SolidLine, Qt.RoundCap))
+        arm = box.width() * .2
+        c = box.center()
+        painter.drawLine(c - QPointF(arm, arm), c + QPointF(arm, arm))
+        painter.drawLine(c + QPointF(-arm, arm), c + QPointF(arm, -arm))
+
+
+class CopyMark(_Mark):
+    """Two overlapping pages that turn into a tick once the text is copied."""
+
+    role = QPalette.WindowText
+
+    def __init__(self, parent):
+        self.value = ""
+        super().__init__(self.copy, parent)
+        self.done = QTimer(self)
+        self.done.setSingleShot(True)
+        self.done.setInterval(1500)
+        self.done.timeout.connect(self.update)
+
+    def copy(self):
+        QApplication.clipboard().setText(self.value)
+        self.done.start()
+        self.update()
+
+    def draw(self, painter, box, ink):
+        painter.setPen(QPen(ink, 1) if self.hasFocus() else Qt.NoPen)
+        painter.drawRoundedRect(box, 3, 3)
+        unit = box.width() / 14
+        painter.translate(box.topLeft())
+        if self.done.isActive():
+            painter.setPen(QPen(ink, 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.drawPolyline([QPointF(x * unit, y * unit) for x, y in ((3, 7.5), (6, 10.5), (11, 4))])
+            return
+        painter.setPen(QPen(ink, 1.1, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawRoundedRect(QRectF(5 * unit, 5 * unit, 6.5 * unit, 7 * unit), 1, 1)
+        painter.drawPolyline([QPointF(x * unit, y * unit)
+                              for x, y in ((3, 9), (2.5, 9), (2.5, 2), (9, 2), (9, 3))])
+
+
 class DesktopLabel(QLabel):
     """Plain plugin text with theme colors and measured wrapping."""
 
     kinds = ("label", "hint", "heading", "number")
+    _copy = None
+
+    def present_copy(self, value, name="", label=""):
+        """Make the text selectable and show an icon that copies value, unless it is empty."""
+        if self._copy is None:
+            if not value:
+                return
+            self._copy = CopyMark(self)
+        self.setTextInteractionFlags(
+            Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard if value else Qt.NoTextInteraction)
+        mark = self._copy
+        mark.value = value
+        mark.setObjectName(name)
+        mark.setAccessibleName(label)
+        mark.setToolTip(label)
+        mark.setVisible(bool(value))
+        if value:
+            margins = self.contentsMargins()
+            margins.setRight(self.fontMetrics().height() + 8)
+            self.setContentsMargins(margins)
+            self.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self._place_copy()
+
+    def _place_copy(self):
+        if self._copy is not None and not self._copy.isHidden():
+            # Beside the first line when the text wraps.
+            line = self.fontMetrics().height()
+            height = min(self.height(), line + 2 * self.contentsMargins().top())
+            self._copy.setGeometry(self.width() - line - 8, 0, line + 8, height)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_copy()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -120,6 +229,38 @@ class DesktopButton(QPushButton):
     """Native command by default. Panels may supply a checkable choice or swatch."""
 
     theme = None
+    _close = None
+
+    def present_close(self, action, name="", label=""):
+        """Show a close mark inside the button, or hide it when action is None.
+
+        The first action is kept, so it should look up what to do when called.
+        """
+        if self._close is None:
+            if action is None:
+                return
+            self._close = CloseMark(action, self)
+        mark = self._close
+        mark.setObjectName(name)
+        mark.setAccessibleName(label)
+        mark.setToolTip(label)
+        mark.setVisible(action is not None)
+        self._place_close()
+        self.update()
+
+    def close_width(self):
+        """Room at the end of the button that the label must leave free."""
+        if self._close is None or self._close.isHidden():
+            return 0
+        return self.fontMetrics().height() + 8
+
+    def _place_close(self):
+        if width := self.close_width():
+            self._close.setGeometry(self.width() - width, 0, width, self.height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_close()
 
     def _mac_command(self):
         return (self.theme is not None and QApplication.style().name() == "macos"
@@ -145,10 +286,23 @@ class DesktopButton(QPushButton):
             theme = self.theme or (appearance.palette if appearance is not None else None)
             if ((self.isChecked() and dark_controls(theme))
                     or (self.height() > 32 and self._mac_command())):
-                paint_rounded_command(self, theme)
+                paint_rounded_command(self, theme, self.close_width())
                 return
             paint_backing(self, theme)
-        super().paintEvent(event)
+        if not self.close_width():
+            super().paintEvent(event)
+            return
+        # Keep the native face and centre the label in the space that is left.
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        with QPainter(self) as painter:
+            style = self.style()
+            style.drawControl(QStyle.CE_PushButtonBevel, option, painter, self)
+            option.rect.adjust(0, 0, -self.close_width(), 0)
+            style.drawControl(QStyle.CE_PushButtonLabel, option, painter, self)
+            if option.state & QStyle.State_HasFocus:
+                option.rect = style.subElementRect(QStyle.SE_PushButtonFocusRect, option, self)
+                style.drawPrimitive(QStyle.PE_FrameFocusRect, option, painter, self)
 
     def __init__(self, label, action, parent=None):
         super().__init__(label, parent)
@@ -216,7 +370,7 @@ class DesktopButton(QPushButton):
         inset = self.sizeHint().width() - width
         if self.icon().isNull():
             inset = min(16, inset)
-        available = self.width() - max(8, inset)
+        available = self.width() - max(8, inset) - self.close_width()
         if width > available and len(label) > 1:
             self.setText(metrics.elidedText(label, Qt.ElideMiddle, max(0, available)))
             if not self.toolTip():

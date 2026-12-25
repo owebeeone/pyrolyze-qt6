@@ -154,7 +154,7 @@ class DesktopComboBox(QComboBox):
                 painter.drawPolyline(QPolygonF([QPointF(-3, dy), QPointF(0, dy * 4), QPointF(3, dy)]))
 
 
-def paint_rounded_command(button, theme):
+def paint_rounded_command(button, theme, trailing=0):
     """Use the native layout rectangle, including room for the Cocoa shadow."""
     selected = button.isChecked()
     enabled = button.isEnabled()
@@ -181,7 +181,8 @@ def paint_rounded_command(button, theme):
         painter.setBrush(fill)
         painter.drawRoundedRect(rect, 5, 5)
         painter.setPen(ink)
-        painter.drawText(rect, Qt.AlignCenter | Qt.TextHideMnemonic, button.text())
+        painter.drawText(rect.adjusted(0, 0, -trailing, 0),
+                         Qt.AlignCenter | Qt.TextHideMnemonic, button.text())
         if button.hasFocus():
             painter.setPen(QPen(ink, 1, Qt.DashLine))
             painter.setBrush(Qt.NoBrush)

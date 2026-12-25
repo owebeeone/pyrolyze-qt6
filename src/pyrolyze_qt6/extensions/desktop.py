@@ -567,9 +567,16 @@ class Surface(_Header, PanelSurface):
         c.setToolTip(getattr(item, "tooltip", ""))
         if isinstance(c, DesktopLabel):
             c.present(item, self.t, size)
+            # Items may supply copy_text, copy_name and copy_label.
+            c.present_copy(getattr(item, "copy_text", ""), getattr(item, "copy_name", ""),
+                           getattr(item, "copy_label", "Copy"))
         elif isinstance(c, DesktopButton):
             c.present(item, self.t, self.bg, size, navigation=self.kind == "rail")
             self._menu(c, key, getattr(item, "menu_actions", ()))
+            # Items may supply close_action, close_name and close_label.
+            closing = getattr(item, "close_action", None)
+            c.present_close(partial(self._close, key) if closing else None,
+                            getattr(item, "close_name", ""), getattr(item, "close_label", "Close"))
         else:
             font = c.font()
             font.setPixelSize(size)
@@ -618,6 +625,13 @@ class Surface(_Header, PanelSurface):
                 button.removeAction(action)
             button.addActions(list(current.values()))
         button._panel_actions = current
+
+    def _close(self, key):
+        # Resolve the callback from the latest items, as menu actions do.
+        item = self.items.get(key)
+        action = getattr(item, "close_action", None)
+        if action and item.enabled and id(self.widget) in self.shell.views:
+            self.mount.invoke(replace(item, action=action))
 
     def _choose(self, key, name, checked=False):
         item = self.items.get(key)
