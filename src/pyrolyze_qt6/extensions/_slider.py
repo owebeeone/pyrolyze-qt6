@@ -63,6 +63,10 @@ class DesktopSlider(QSlider):
         palette.setColor(QPalette.WindowText, QColor(appearance.palette.text))
         self.setPalette(palette)
 
+    def wheelEvent(self, event):
+        # Let the panel scroll without changing the value under the pointer.
+        event.ignore()
+
     def mousePressEvent(self, event):
         if not self._stationary or event.button() != Qt.LeftButton:
             return super().mousePressEvent(event)

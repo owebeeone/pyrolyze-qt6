@@ -992,7 +992,7 @@ def test_stationary_slider_keeps_screen_track_and_releases_capture():
 _SLIDER = """
 from types import SimpleNamespace
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from pyrolyze_qt6.extensions._slider import DesktopSlider, SliderRow
@@ -1023,6 +1023,10 @@ def released():
     assert slider._overlay is None and QWidget.mouseGrabber() is None
 
 assert not changes
+wheel = QWheelEvent(QPointF(110, 14), QPointF(slider.mapToGlobal(QPoint(110, 14))), QPoint(),
+                    QPoint(0, 120), Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+app.sendEvent(slider, wheel)
+assert not changes and not wheel.isAccepted()
 origin = slider.mapToGlobal(QPoint())
 send(QEvent.MouseButtonPress, 110)
 track = slider._overlay.track
