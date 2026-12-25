@@ -15,10 +15,11 @@ from pyrolyze.api import (
     pyrolyze,
     use_effect,
     use_memo,
+    use_state,
 )
-from pyrolyze.magic_tabs import FloatingOutlet
+from pyrolyze.magic_tabs import FloatingOutlet, workbench_icon
 from pyrolyze.motion import Motion
-from pyrolyze.windows import Window, child_windows
+from pyrolyze.windows import Window, child_windows, window_icon
 from pyrolyze_qt6.extensions._control_colors import DesktopCheckBox
 from pyrolyze_qt6.extensions._slider import SliderRow
 from pyrolyze_qt6.extensions._tab_drag import TabDrag, tab_id_at
@@ -27,7 +28,7 @@ from pyrolyze_qt6.extensions.magic_tabs import _TabContents, _Pane
 from pyrolyze_qt6.generated_library import PySide6UiLibrary as Q
 from pyrolyze_qt6.motion import reduced_motion as reduced_motion
 from pyrolyze_qt6.native_host import mount_root as mount_root
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -246,21 +247,78 @@ def _title_drag_space(widget):
         widget.installEventFilter(_TitleDrag(widget))
 
 
+class _WindowIconWatch(QObject):
+    """Keep a button's icon equal to the icon mounted on its window.
+
+    Report only whether there is one. The icon is a constructor argument of
+    QPushButton, so rendering it would rebuild the button, which reports again.
+    """
+
+    def __init__(self, button, report):
+        super().__init__(button)
+        self.button = button
+        self.report = report
+        self.window = None
+        button.installEventFilter(self)
+
+    def eventFilter(self, widget, event):
+        if event.type() == QEvent.Show and widget.window() is not self.window:
+            if self.window is not None:
+                self.window.windowIconChanged.disconnect(self.changed)
+            self.window = widget.window()
+            self.window.windowIconChanged.connect(self.changed)
+            self.changed(self.window.windowIcon())
+        return False
+
+    def changed(self, icon):
+        self.button.setIcon(icon)
+        self.report(not icon.isNull())
+
+
+class _KeyboardFocus(QObject):
+    """Mark a widget focused with Tab. Opening a window also focuses one, with nothing to show."""
+
+    def __init__(self, widget):
+        super().__init__(widget)
+        widget.installEventFilter(self)
+
+    def eventFilter(self, widget, event):
+        if event.type() in (QEvent.FocusIn, QEvent.FocusOut):
+            shown = event.type() == QEvent.FocusIn and event.reason() in (
+                Qt.TabFocusReason, Qt.BacktabFocusReason)
+            if bool(widget.property("keyboardFocus")) is not shown:
+                widget.setProperty("keyboardFocus", shown)
+                widget.style().unpolish(widget)
+                widget.style().polish(widget)
+        return False
+
+
+def _attach_title(host, report, button):
+    host.bar.attach(button)
+    _WindowIconWatch(button, report)
+    _KeyboardFocus(button)
+
+
 @pyrolyze
 def _TitleButton(host):
     appearance = use_grip(host.appearance_ref())
     t = appearance.palette
     size = text_size(appearance)
+    has_icon, set_has_icon = use_state(False)
+    attach = use_memo(lambda: partial(_attach_title, host, set_has_icon), deps=[host])
+    icon_size = max(16, round(size * 1.5))
     style = (
-        f"QPushButton {{background:{t.canvas}; color:{t.text}; border:1px solid transparent;"
-        f"font-size:{size}px; font-weight:600; padding:2px 10px; border-radius:4px;}}"
-        f"QPushButton:hover {{background:{t.panel};}} QPushButton:focus {{border-color:{t.accent};}}"
+        f"QPushButton {{background:{t.canvas}; color:{t.text}; border:none; outline:none;"
+        f"font-size:{size}px; font-weight:600; padding:3px 11px; border-radius:4px;}}"
+        f"QPushButton:hover, QPushButton[keyboardFocus=\"true\"] {{background:{t.panel};}}"
     )
     with Q.CQHBoxLayout(motion=Motion.OFF, on_mount=_title_layout, spacing=0):
         Q.CQPushButton(
-            "☰  " + host.title, objectName="desktop.menu", accessibleName=host.title + " menu",
+            (" " if has_icon else "☰  ") + host.title, objectName="desktop.menu", accessibleName=host.title + " menu",
+            iconSize=QSize(icon_size, icon_size),
+            motion=Motion.OFF,  # Motion feedback outlines whichever button was clicked last.
             styleSheet=style, minimumHeight=30,
-            on_clicked=lambda *_: host.popup(), on_mount=host.bar.attach, on_unmount=host.bar.detach,
+            on_clicked=lambda *_: host.popup(), on_mount=attach, on_unmount=host.bar.detach,
         )
         Q.CQWidget(
             objectName="title-drag-space", minimumHeight=max(32, round(36 * appearance.zoom)),
@@ -294,6 +352,7 @@ def surface(board, state):
                 if getattr(host.desk, "status_view", None) is not None:
                     status: ComponentRef[[object]] = host.desk.status_view
                     status(host.desk)
+        advertise_mount(workbench_icon, target=window_icon, expose=True)
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):

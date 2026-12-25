@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Sequence
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QWindow
+from PySide6.QtGui import QCloseEvent, QIcon, QPixmap, QWindow
 from PySide6.QtWidgets import QMainWindow, QWidget
 
 from pyrolyze.backends.model import UiWidgetSpec
+
+if TYPE_CHECKING:
+    from pyrolyze.backends.windows import WindowIconImages
 
 
 class QtWindow(QMainWindow):
@@ -21,6 +24,9 @@ class QtWindow(QMainWindow):
         self._center_on_show = False
         self._close_request_pending = False
         self._closing_from_runtime = False
+        self._icon_node: WindowIconImages | None = None
+        self._own_icon: QIcon | None = None
+        self._inherited_icon = QIcon()
 
     if sys.platform == "win32":
         # Match the Qt window flags so floating and main windows share the
@@ -116,6 +122,26 @@ class QtWindow(QMainWindow):
             self.takeCentralWidget()
             child.hide()
 
+    def sync_icon(self, icons: Sequence[WindowIconImages]) -> None:
+        self._icon_node = icons[0] if icons else None
+        self._own_icon = _load_icon(icons[0].images) if icons else None
+        self._show_icon()
+
+    def detach_icon(self, icon: WindowIconImages) -> None:
+        if self._icon_node is icon:
+            self.sync_icon(())
+
+    def _inherit_icon(self, icon: QIcon) -> None:
+        self._inherited_icon = icon
+        self._show_icon()
+
+    def _show_icon(self) -> None:
+        icon = self._inherited_icon if self._own_icon is None else self._own_icon
+        self.setWindowIcon(icon)
+        # Owned windows are not Qt children, so Qt does not pass the icon on.
+        for window in self._owned_windows:
+            window._inherit_icon(icon)
+
     def sync_windows(self, windows: Sequence["QtWindow"]) -> None:
         previous = self._owned_windows
         self._owned_windows = tuple(windows)
@@ -126,6 +152,7 @@ class QtWindow(QMainWindow):
                     handle.setTransientParent(None)
         for window in self._owned_windows:
             if window not in previous:
+                window._inherit_icon(self.windowIcon())
                 window._native_window().setTransientParent(self._native_window())
                 if self.isVisible():
                     window.present()
@@ -165,6 +192,16 @@ class QtWindow(QMainWindow):
             self.close()
         finally:
             self._closing_from_runtime = False
+
+
+def _load_icon(images: Sequence[str]) -> QIcon:
+    icon = QIcon()
+    for path in images:
+        pixmap = QPixmap(path)
+        if pixmap.isNull():
+            raise ValueError(f"window icon is not a readable image: {path}")
+        icon.addPixmap(pixmap)
+    return icon
 
 
 try:
