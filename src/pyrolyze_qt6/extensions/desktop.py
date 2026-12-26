@@ -17,9 +17,9 @@ from pyrolyze.api import (
     use_memo,
     use_state,
 )
-from pyrolyze.magic_tabs import FloatingOutlet, workbench_icon
+from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
-from pyrolyze.windows import Window, child_windows, window_icon
+from pyrolyze.windows import Window, child_windows
 from pyrolyze_qt6.extensions._control_colors import DesktopCheckBox
 from pyrolyze_qt6.extensions._slider import SliderRow
 from pyrolyze_qt6.extensions._tab_drag import TabDrag, tab_id_at
@@ -352,7 +352,6 @@ def surface(board, state):
                 if getattr(host.desk, "status_view", None) is not None:
                     status: ComponentRef[[object]] = host.desk.status_view
                     status(host.desk)
-        advertise_mount(workbench_icon, target=window_icon, expose=True)
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):

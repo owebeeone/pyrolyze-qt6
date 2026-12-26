@@ -942,7 +942,11 @@ if app.platformName() == 'cocoa':
                     assert contents.height() >= control.fontMetrics().height()
                 assert control.hitButton(control.rect().center())
 
-# Permanent panels reclaim the same space as the drawer when content fits.
+# Measure after reflow at the test width and current theme. The previous
+# compact layout can have extra wrapped rows.
+host.resize(200, 480)
+panel.refresh()
+app.processEvents()
 full = panel.body.height()
 for height in (full, full - 1, full, full + 50, 52, full):
     host.resize(200, height)
