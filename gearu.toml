@@ -15,4 +15,13 @@ manifest = "pyproject.toml"
 checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
-github_notes = "PyRolyze Qt6 {tag} adds optional window caption glow and temporary viewport messages. Desktop theme colours preserve native control sizing, and the Windows tab drag test waits for a visible drop position."
+github_notes = """
+PyRolyze Qt6 {tag} adds window icons and refines the desktop controls. It requires PyRolyze 0.1.7.
+
+- Windows can show an application icon, which also appears on the menu button.
+- Desktop and inspection controls share one theme and scale with the desktop settings.
+- Panel buttons can carry close marks, and panel text can carry copy marks.
+- Inspection canvases report the pointer position for wheel and drag zoom.
+- The scroll wheel moves past desktop sliders instead of changing them.
+- Settings overflow is measured after reflow, and visible tabs join correctly.
+"""
