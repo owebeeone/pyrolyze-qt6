@@ -463,6 +463,9 @@ finally:
 
 
 _MAC_CAPTION = _CAPTION_SETUP + '''
+from unittest.mock import patch
+from PySide6.QtGui import QWindow
+
 assert app.platformName() == "cocoa"
 
 def drag(widget):
@@ -471,11 +474,23 @@ def drag(widget):
     point = QPoint(108, 14)
     delta = QPoint(34, 6)
     assert win.childAt(widget.mapTo(win, point)) == widget
-    QTest.mousePress(widget, Qt.LeftButton, Qt.NoModifier, point)
-    QTest.mouseMove(widget, point + delta)
-    QTest.mouseRelease(widget, Qt.LeftButton, Qt.NoModifier, point)
-    settle()
-    assert win.pos() - before == delta, (before, win.pos())
+    # QtTest supplies widget events, not a native Cocoa drag session.
+    # Exercise both handoff decisions on the real window. If Cocoa takes
+    # ownership, the widget must not also move the window itself.
+    for accepted in (True, False):
+        requests = []
+        def start_move(handle):
+            requests.append(handle)
+            return accepted
+
+        with patch.object(QWindow, "startSystemMove", start_move):
+            QTest.mousePress(widget, Qt.LeftButton, Qt.NoModifier, point)
+            QTest.mouseMove(widget, point + delta)
+            QTest.mouseRelease(widget, Qt.LeftButton, Qt.NoModifier, point)
+            settle()
+        assert requests == [win.windowHandle()], requests
+        expected = before if accepted else before + delta
+        assert win.pos() == expected, (accepted, before, expected, win.pos())
 
 try:
     main, floating = root.windows
